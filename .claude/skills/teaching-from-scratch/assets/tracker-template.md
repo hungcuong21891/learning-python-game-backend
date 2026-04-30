@@ -7,6 +7,7 @@
 **Total days:** <N>
 **Plan:** ./plan.md
 **Day files:** ./days/
+**Log:** ./log.md
 
 ## Progress
 
@@ -23,9 +24,16 @@
 ## Daily Log
 
 <!--
-For EVERY day, populate the `Tasks` checklist at tracker init time with one entry per
-theory concept, per exercise, and a final `Measurable goal verification` entry. This is
-the resume anchor for the `continue` argument. See references/tracker-format.md.
+For EVERY day, populate the `Tasks` checklist at tracker init time with:
+- ONE umbrella `Theory: <day-theme summary>` entry covering all of the day's theory
+  sections together. We use one theory checkbox per day on purpose — a long list of
+  micro-theory ticks bores the learner. The teacher still walks each `### <Concept>`
+  section inline during delivery; only the tracker checkbox is unified. Mid-theory
+  progress is tracked in the day's `Notes` field for resume.
+- One entry per exercise.
+- One final `Measurable goal verification` entry.
+
+This is the resume anchor for the `continue` argument. See references/tracker-format.md.
 
 Each Day heading links to its per-day file under ./days/ so the learner can jump
 straight from the tracker to the lesson content.
@@ -34,8 +42,7 @@ straight from the tracker to the lesson content.
 ### Day 1 - [<theme>](./days/day-01-<slug>.md)
 - Status: not-started
 - Tasks:
-  - [ ] Theory: <concept A>
-  - [ ] Theory: <concept B>
+  - [ ] Theory: <day-theme summary covering ALL today's theory sections>
   - [ ] Exercise 1: <name>
   - [ ] Exercise 2: <name>
   - [ ] Measurable goal verification
@@ -49,7 +56,7 @@ straight from the tracker to the lesson content.
 ### Day 2 - [<theme>](./days/day-02-<slug>.md)
 - Status: not-started
 - Tasks:
-  - [ ] Theory: <concept A>
+  - [ ] Theory: <day-theme summary>
   - [ ] Exercise 1: <name>
   - [ ] Measurable goal verification
 - Completed: -

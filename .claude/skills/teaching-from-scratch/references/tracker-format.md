@@ -20,6 +20,7 @@ The tracker is a markdown file with required headings. Order matters - parsers a
 **Total days:** <integer>
 **Plan:** ./plan.md
 **Day files:** ./days/
+**Log:** ./log.md
 
 ## Progress
 
@@ -33,8 +34,7 @@ The tracker is a markdown file with required headings. Order matters - parsers a
 ### Day 1 - [<theme>](./days/day-01-<slug>.md)
 - Status: not-started | in-progress | done
 - Tasks:
-  - [ ] Theory: <concept A>
-  - [ ] Theory: <concept B>
+  - [ ] Theory: <day-theme summary covering ALL the day's theory sections>
   - [ ] Exercise 1: <name>
   - [ ] Exercise 2: <name>
   - [ ] Measurable goal verification
@@ -78,14 +78,16 @@ Filenames MUST match the links used in `plan.md`'s Day-by-Day Index. If a filena
 
 Each day's `Daily Log` entry contains a `Tasks` checklist. This checklist is what makes mid-day resume possible - the `continue` argument finds the first unchecked task and picks up there.
 
-Populate the checklist at tracker init time (Plan Flow Step 5) with one entry per:
-- Each background-theory concept listed in `plan.md` for that day (`Theory: <concept>`).
-- Each exercise listed in `plan.md` for that day (`Exercise N: <name>`).
+Populate the checklist at tracker init time (Plan Flow Step 5) with:
+- **ONE umbrella `Theory: <day-theme summary>` entry** that covers ALL the day's `### <Concept>` background-theory sections combined. Do NOT create one Theory checkbox per section — long theory checklists bore the learner. The teacher still walks each section inline during delivery, but the tracker only carries one tick.
+- One entry per exercise listed in the day file (`Exercise N: <name>`).
 - One final entry: `Measurable goal verification`.
 
 Order matters - the checklist is the canonical execution order for the day. Do NOT add or remove tasks mid-day; if the plan changes, log an entry in `Adjustments` and update the checklist explicitly.
 
 Tick a task (`[ ]` -> `[x]`) immediately after the learner clears it. Save the tracker after EVERY tick - if the session dies between ticks, only the most recent task is lost.
+
+For the umbrella `Theory` task, "clears it" means **the LAST `### <Concept>` section's check question has been answered correctly** — not the first one. While theory is in flight, append a progress line to the day's `Notes` field after each section the learner clears, e.g. `Theory progress — covered venv/pip, names/truthiness; next: built-in types`. Save the tracker after every progress note. On session resume, this `Notes` line is what tells the teacher which section to start from; if `Notes` is empty, start from the first section. Once the umbrella tick is set, the progress line in `Notes` may be left as a record or replaced with general notes.
 
 For an `Exercise N` task, "clears it" has a specific meaning: every Acceptance Criterion in that exercise's AC list (defined in `plan.md`, see plan-design-guide.md Principle 6.5) is marked pass. If any AC is failed or partial, the exercise task stays `[ ]` - even if the learner thinks they are done.
 
@@ -127,6 +129,10 @@ When the final day's measurable goal is met:
 
 A learner can have multiple active plans (e.g., learning Spanish AND Rust simultaneously). Each lives in its own `learning-plans/<slug>/` directory. When the skill activates, list all active trackers and ask which to work on.
 
+## Companion Log
+
+Every plan also gets a `learning-plans/<slug>/log.md` — an append-only chronological audit trail of every action the learner takes. Tracker = state ("now"); log = history ("what got us here"). Pair every tracker save with a log append for the same event. Schema and action-type list: `references/log-format.md`.
+
 ## Privacy
 
-The tracker contains the learner's struggles - treat it as private. Do not surface its contents to other tools or external systems without explicit permission.
+The tracker contains the learner's struggles - treat it as private. Do not surface its contents to other tools or external systems without explicit permission. Same for `log.md`.
