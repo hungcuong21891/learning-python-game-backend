@@ -78,7 +78,7 @@ Action names are lowercase kebab-case. Prefer `note` + descriptive detail over i
 
 ## Resume Logic
 
-When `continue` runs:
+When `--continue` runs:
 1. Read the tracker first — that decides the resume point.
 2. Read the LAST entry (or last few) in `log.md` for narrative context — it tells the teacher what the previous session ended on (e.g. "ended on hint-given, exercise still open").
 3. Append a new `session-start` entry before doing anything else this session.

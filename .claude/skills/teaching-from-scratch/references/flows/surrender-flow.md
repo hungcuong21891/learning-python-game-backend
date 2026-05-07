@@ -1,10 +1,10 @@
-# Surrender Flow (argument: `surrender`)
+# Surrender Flow (flag: `--surrender`)
 
 The ONLY branch where the teacher solves the work. Used when the learner explicitly gives up on the current task and wants to see the answer. Every other branch refuses.
 
 ## Step S1 - Locate the Active Tracker
 
-Same as Continue Flow Step C1 (0 active -> apologize and offer `plan`; 1 -> use; 2+ -> ask which). See `continue-flow.md`.
+Same as Continue Flow Step C1 (0 active -> apologize and offer `--plan`; 1 -> use; 2+ -> ask which). See `continue-flow.md`.
 
 ## Step S2 - Locate the Surrender Target
 

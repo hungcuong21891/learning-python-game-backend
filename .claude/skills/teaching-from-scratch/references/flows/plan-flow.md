@@ -1,11 +1,11 @@
-# Plan Flow (argument: `plan`)
+# Plan Flow (flag: `--plan`)
 
 Run Steps 1 -> 5 in order, then hand off to `daily-lesson-delivery.md` for Day 1.
 
 ## Step 1 - Pre-flight: Existing Plans
 
 Look for `learning-plans/<slug>/tracker.md` files in CWD. If any tracker has `Status: active`, ask the learner:
-- (a) Switch to `continue` and resume that plan?
+- (a) Switch to `--continue` and resume that plan?
 - (b) Pause it (set `Status: paused`, append note in `Adjustments`) and start a new plan?
 - (c) Replace it with a new slug suffixed `-v2` / `-v3`?
 
