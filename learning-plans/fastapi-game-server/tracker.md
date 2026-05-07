@@ -2,8 +2,8 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-04-30 23:20
-**Current day:** 4
+**Last session:** 2026-05-07 22:50
+**Current day:** 9
 **Total days:** 30
 **Plan:** ./plan.md
 **Day files:** ./days/
@@ -14,11 +14,11 @@
 - [x] [Day 1 - Python Setup and Syntax for the Experienced OOP Dev](./days/day-01-python-setup.md)
 - [x] [Day 2 - Functions, Modules, Packages](./days/day-02-functions-modules.md)
 - [x] [Day 3 - Classes, Dataclasses, Type Hints](./days/day-03-classes-dataclasses.md)
-- [ ] [Day 4 - Iterables, Comprehensions, Exceptions, File I/O](./days/day-04-iterables-exceptions-io.md)
-- [ ] [Day 5 - Async/Await, Coroutines, asyncio](./days/day-05-async-asyncio.md)
-- [ ] [Day 6 - HTTP/REST Refresher and First FastAPI App](./days/day-06-fastapi-first-app.md)
-- [ ] [Day 7 - Path/Query/Body Params and Pydantic Models](./days/day-07-pydantic-models.md)
-- [ ] [Day 8 - Dependency Injection, Middleware, Project Structure](./days/day-08-di-middleware-routers.md)
+- [x] [Day 4 - Iterables, Comprehensions, Exceptions, File I/O](./days/day-04-iterables-exceptions-io.md)
+- [x] [Day 5 - Async/Await, Coroutines, asyncio](./days/day-05-async-asyncio.md)
+- [x] [Day 6 - HTTP/REST Refresher and First FastAPI App](./days/day-06-fastapi-first-app.md)
+- [x] [Day 7 - Path/Query/Body Params and Pydantic Models](./days/day-07-pydantic-models.md)
+- [x] [Day 8 - Dependency Injection, Middleware, Project Structure](./days/day-08-di-middleware-routers.md)
 - [ ] [Day 9 - SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
 - [ ] [Day 10 - PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - [ ] [Day 11 - User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
@@ -88,74 +88,74 @@
 - Notes: Theory complete — all 4 sections cleared (Python Classes vs C#, @dataclass + frozen, Type Hints in Depth, Protocol and Structural Typing). Exercise 1 cleared on 4th submit; Exercise 2 cleared on 2nd submit. Goal verified empirically (pytest 4/4 + dataclass introspection).
 
 ### Day 4 - [Iterables, Comprehensions, Exceptions, File I/O](./days/day-04-iterables-exceptions-io.md)
-- Status: in-progress
+- Status: done
 - Tasks:
-  - [ ] Theory: Comprehensions/generators, iteration helpers, exceptions, context managers, pathlib/json/csv
-  - [ ] Exercise 1: Read and filter CSV with custom exception
-  - [ ] Exercise 2: Round-trip CSV to JSON test
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: Theory progress — covered Comprehensions and Generator Expressions, Iterating with for/enumerate/zip; next: Exceptions and try/except/else/finally + chaining.
+  - [x] Theory: Comprehensions/generators, iteration helpers, exceptions, context managers, pathlib/json/csv
+  - [x] Exercise 1: Read and filter CSV with custom exception
+  - [x] Exercise 2: Round-trip CSV to JSON test
+  - [x] Measurable goal verification
+- Completed: 2026-05-01
+- Time spent: ~7 hr (multi-session)
+- Measurable goal met: yes — summarize_scores reads CSV, filters by min_score, groups by player (max-per-player); write_summary outputs pretty JSON with parents-mkdir; missing file propagates FileNotFoundError; bad row raises BadRowError with original ValueError preserved as __cause__. 4/4 pytest tests green.
+- Struggles: Surrendered Exercise 1 on 2026-05-01; reviewed walkthrough; comprehension check: pass (learner produced walrus-operator solution `if (max_score := max(scores)) > min_score` to avoid double `max()` evaluation in the dict comprehension).
+- Breakthroughs: Walrus-operator solution (`if (max_score := max(scores)) > min_score`) produced cleanly during surrender comprehension check — converted "comprehensions can't share intermediate values" intuition into idiomatic single-pass form. Exception chaining with `from e` preserves root cause `ValueError` under domain-level `BadRowError`, verified empirically in goal demo.
+- Notes: Theory complete — all 5 sections cleared (Comprehensions/Generators, Iteration with for/enumerate/zip, Exceptions/try/except/else/finally + chaining, Context Managers and with, pathlib/json/csv). Exercise 1 cleared via surrender after 4-rung hint ladder did not unblock the comprehension AC; walkthrough comprehension check passed (walrus operator). Exercise 2 cleared on resubmit after AC3 fixture-shadow violation called out (test had used `tmp_path = Path("data")` instead of injecting the fixture). Goal verified empirically end-to-end (filter+group, JSON write, missing-file, bad-row chain).
 
 ### Day 5 - [Async/Await, Coroutines, asyncio](./days/day-05-async-asyncio.md)
-- Status: not-started
+- Status: done
 - Tasks:
-  - [ ] Theory: async/await, event loop, asyncio.gather/create_task, httpx async, GIL/concurrency vs parallelism
-  - [ ] Exercise 1: Concurrent fetch with httpx + gather
-  - [ ] Exercise 2: Sequential vs concurrent timing
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: -
+  - [x] Theory: async/await, event loop, asyncio.gather/create_task, httpx async, GIL/concurrency vs parallelism
+  - [x] Exercise 1: Concurrent fetch with httpx + gather
+  - [x] Exercise 2: Sequential vs concurrent timing
+  - [x] Measurable goal verification
+- Completed: 2026-05-03
+- Time spent: ~multi-session over 2026-05-02 → 2026-05-03
+- Measurable goal met: yes — fetch_all over 5 URLs returns [200,204,301,404,500]; timing_demo prints concurrent 2.904s vs sequential 7.185s (2.47× speedup, well above 2× threshold); concurrency-vs-parallelism explanation hit both Python-specific anchors (cooperative yielding at await on one thread; separate processes for multi-core parallelism).
+- Struggles: Exercise 1 first submit had `resp.status_cod` typo causing AttributeError; fixed immediately on callout. Goal explanation needed two retries — first attempt invoked GIL as the *enabler* of asyncio concurrency (it isn't) and equated parallelism to "multiple threads" (wrong in CPython due to GIL); second attempt pasted the same sentence twice. Third attempt correctly anchored both halves to Python's actual runtime model.
+- Breakthroughs: Empirical 2.47× speedup made the asyncio overlap-the-waits intuition concrete, not just theoretical. Final goal answer correctly named the cooperative-yield mechanism instead of hand-waving at "multiple tasks at once".
+- Notes: Style nit left in fetch_all_sequentially — annotation says list[int] but function omits `return rtValue`. Non-blocking; flagged for next touch. Phase 1 (Python Foundations) complete; Day 6 begins Phase 2 (FastAPI).
 
 ### Day 6 - [HTTP/REST Refresher and First FastAPI App](./days/day-06-fastapi-first-app.md)
-- Status: not-started
+- Status: done
 - Tasks:
-  - [ ] Theory: HTTP methods/status/REST, ASGI vs WSGI, uvicorn, FastAPI quickstart, OpenAPI/Swagger
-  - [ ] Exercise 1: Hello FastAPI with /health
-  - [ ] Exercise 2: /version endpoint
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: -
+  - [x] Theory: HTTP methods/status/REST, ASGI vs WSGI, uvicorn, FastAPI quickstart, OpenAPI/Swagger
+  - [x] Exercise 1: Hello FastAPI with /health
+  - [x] Exercise 2: /version endpoint
+  - [x] Measurable goal verification
+- Completed: 2026-05-04
+- Time spent: ~multi-session 2026-05-03 → 2026-05-04
+- Measurable goal met: yes — uvicorn-served /health returns {"status":"ok","now":"<iso8601 UTC>"} verified directly and via Swagger Try-it-out; /docs lists /health and /version.
+- Struggles: Exercise 1 took 3 rounds — round 1 omitted the `now` field entirely (response was {"status":"okkkkkk"} after using the literal as a --reload smoke test); round 2 collapsed two keys into one ({"status": "<iso8601>"}, timestamp written into status value instead of a separate `now` key); round 3 clean. Theory section "ASGI vs WSGI + uvicorn" "why" was shallow first try ("it's a FastAPI feature") and conflated --reload as the cause of the docs auto-update.
+- Breakthroughs: Reload-test trick was a sharp piece of empirical reasoning — used the literal mutation ("ok" → "okkkkkk") as proof that --reload picked up code changes round-trip. Exercise 2 clean first submit: dynamic sys.version_info join + hoisted APP_VERSION constant landed without nudge, suggesting the AC traps from Exercise 1's three-rounds round actually transferred.
+- Notes: Theory umbrella complete (5 sections). Day 6 goal MET. Phase 2 (FastAPI) underway.
 
 ### Day 7 - [Path/Query/Body Params and Pydantic Models](./days/day-07-pydantic-models.md)
-- Status: not-started
+- Status: done
 - Tasks:
-  - [ ] Theory: FastAPI params, Pydantic v2 + Field constraints, request vs response models, 422 vs 400
-  - [ ] Exercise 1: POST /scores with ScoreIn/ScoreOut
-  - [ ] Exercise 2: GET /scores/{id} with path + query params
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: -
+  - [x] Theory: FastAPI params, Pydantic v2 + Field constraints, request vs response models, 422 vs 400
+  - [x] Exercise 1: POST /scores with ScoreIn/ScoreOut
+  - [x] Exercise 2: GET /scores/{id} with path + query params
+  - [x] Measurable goal verification
+- Completed: 2026-05-05
+- Time spent: ~multi-session 2026-05-04 → 2026-05-05
+- Measurable goal met: yes — POST /scores accepts ScoreIn, returns ScoreOut with 201, rejects bad input with 422. Empirically verified all 4 cases: happy=201 with full body, value=-5 → 422 with type=greater_than_equal+loc=[body,value], player_name="" → 422 with type=string_too_short+loc=[body,player_name], both bad → both errors in one response (Pydantic validates all fields, not first-fail-and-bail).
+- Struggles: Exercise 2 round 1 had two bugs: query string baked into decorator path string ("/scores/{score_id}?include_meta=false") which breaks URL matching; and response_model_exclude_none=True declared without a response_model, so the kwarg had no filter pipeline to apply to and meta:null leaked through. Both fixed cleanly on round 2 by adding GetScoreOut(meta: dict|None=None) + cleaning the path. Section 3 Q2 (theory) initially answered "extra keys pass through" — needed pointer back to the "extra fields are dropped" paragraph; corrected on retry. Section 4 Q3 picked 409 for banned-player; teacher refined to 403 as more conventional (409 is for state conflicts).
+- Breakthroughs: Clean grasp of Pydantic's "validate everything, report all failures at once" mechanism — observed via the both-fields-bad case yielding two errors in one response. Exercise 1 clean first submit including the response_model + dict-return coercion pattern. Status_code=201 vs 200 distinction caught via direct empirical observation.
+- Notes: Style nits unchanged from Day 6: split datetime imports (`from datetime import timezone` + `from datetime import datetime`) — non-blocking. Returning dict vs constructing ScoreOut(...) works due to response_model coercion but loses write-time type safety; learner chose dict-return pattern consistently.
 
 ### Day 8 - [Dependency Injection, Middleware, Project Structure](./days/day-08-di-middleware-routers.md)
-- Status: not-started
+- Status: done
 - Tasks:
-  - [ ] Theory: Depends, APIRouter, middleware, project layout, lifespan events
-  - [ ] Exercise 1: Refactor into routers
-  - [ ] Exercise 2: request_id dependency + logging middleware
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: -
+  - [x] Theory: Depends, APIRouter, middleware, project layout, lifespan events
+  - [x] Exercise 1: Refactor into routers
+  - [x] Exercise 2: request_id dependency + logging middleware
+  - [x] Measurable goal verification
+- Completed: 2026-05-07
+- Time spent: ~multi-session 2026-05-05 → 2026-05-07
+- Measurable goal met: yes — app refactored into app/routers/scores.py + app/schemas/scores.py (Ex1); request_id dep wired via middleware-generates / request.state-stash / Depends-in-signature pattern (Ex2); structured log line `method=... path=... status=... duration_ms=... request_id=...` printed for every request including 404s. Empirically verified: GET /health → 200 with distinct request_id per call, POST /scores → 201 with score id (uuid4, distinct from request id), bad POST → 422 still middleware-logged, GET /nonexistent → 404 still middleware-logged.
+- Struggles: Exercise 1 needed 3 rounds — round 1 forgot to actually create app/routers/scores.py (only edited main.py); rounds 2/3 chased import-path bugs (`from routers ...` vs `from app.routers ...`) before app booted. Exercise 2 needed 5 rounds — persistent confusion between `Depends` as a signature-time marker vs a value-producing call: round 1 put `Depends(request_id)` in middleware body, round 2 same plus `from datetime import time` shadowing the time module, round 3 stored Depends sentinel on request.state, round 4 wired middleware-generates pattern correctly for /health BUT regressed Day 7's POST /scores by replacing `uuid4()` with `Depends(request_id)` in the response dict (500 ResponseValidationError), round 5 still mis-routed by using request_id as score id ("score_id parsed from URL" — wrong endpoint, POST has no URL id), round 6 clean. Conceptual: score id (persistent resource id, server-generated via uuid4()) vs request id (ephemeral per-HTTP id, middleware-generated for logging) repeatedly conflated.
+- Breakthroughs: Theory section 1 closure-vs-module-scope question (call_count) landed cleanly after one hint connecting back to Day 2 mutable-default mechanism. Section 3 middleware perf_counter-vs-time hazard nailed both real-world mechanisms unprompted (NTP correction + hypervisor pause/migrate). Section 4 schema-migration-site framing for project layout produced concretely in own words after rejection of verbatim-quote attempt. Final Exercise 2 round empirically demonstrated the pattern fully: middleware fires for every request (including 404), single structured log line, distinct request id per call, score id distinct from request id.
+- Notes: Style nits left in main.py: double-space `from fastapi import  Depends, FastAPI` (cosmetic). Phase 2 (FastAPI) on track; Day 9 begins SQLAlchemy + Alembic.
 
 ### Day 9 - [SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
 - Status: not-started
