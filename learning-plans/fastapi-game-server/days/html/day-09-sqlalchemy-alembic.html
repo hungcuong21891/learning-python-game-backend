@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 9 — SQLAlchemy 2.0 Async + Alembic Migrations</title>
+<style>
+  :root {
+    --bg: #11161d;
+    --surface: #161c25;
+    --text: #dde3ec;
+    --muted: #8a94a3;
+    --accent: #f0b429;
+    --accent-soft: #5a4716;
+    --rule: #2a313c;
+    --code-bg: #1c2330;
+    --code-text: #e8eef7;
+    --code-border: #28303d;
+    --check-bg: #1d2330;
+    --check-border: #f0b429;
+    --check-label: #f0b429;
+    --kw-bg: rgba(240, 180, 41, 0.15);
+    --kw-text: #ffd76a;
+    --link: #62b0ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; color: var(--text); max-width: 72ch; margin: 2.5rem auto; padding: 0 1.25rem 4rem; line-height: 1.65; font-size: 17px; }
+  ::selection { background: var(--accent); color: #11161d; }
+  header { border-bottom: 2px solid var(--rule); padding-bottom: 1rem; margin-bottom: 2rem; }
+  header .meta { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  header h1 { margin: 0 0 0.75rem; font-size: 1.85rem; line-height: 1.2; color: var(--text); }
+  header .goal { font-style: italic; color: var(--muted); font-size: 0.95rem; }
+  h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 0.75rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--rule); color: var(--text); }
+  p { margin: 0.75rem 0; }
+  a { color: var(--link); }
+  code { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; background: var(--code-bg); color: var(--code-text); padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.9em; border: 1px solid var(--code-border); }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 0.9rem 1rem; overflow-x: auto; border-radius: 4px; font-size: 0.85rem; line-height: 1.5; border: 1px solid var(--code-border); }
+  pre code { background: none; padding: 0; font-size: inherit; border: none; }
+  .kw { background: var(--kw-bg); color: var(--kw-text); padding: 0.05em 0.3em; border-radius: 2px; font-weight: 600; }
+  strong { color: #ffe9a8; }
+  em { color: #d8e1ee; }
+  ol, ul { margin: 0.5rem 0 0.75rem 1.4rem; padding: 0; }
+  li { margin: 0.35rem 0; }
+  .further-reading { display: inline-block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .further-reading:hover { color: #ffd76a; }
+  .socratic-check { background: var(--check-bg); border-left: 4px solid var(--check-border); padding: 0.9rem 1.1rem; margin: 1.25rem 0 0; border-radius: 0 4px 4px 0; box-shadow: 0 0 0 1px var(--rule); }
+  .socratic-check .label { font-weight: 700; color: var(--check-label); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.4rem; }
+  .socratic-check .hint { color: var(--muted); font-style: italic; font-size: 0.85rem; margin-top: 0.5rem; }
+  .socratic-check ol, .socratic-check ul { margin: 0.3rem 0 0 1.2rem; padding: 0; }
+  .socratic-check li { margin: 0.3rem 0; }
+  footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); font-style: italic; text-align: center; }
+  @media print {
+    html, body { background: white; color: black; }
+    body { max-width: 100%; }
+    .socratic-check { page-break-inside: avoid; background: #fff8e1; color: #1a1a1a; }
+    .kw { background: #fff3b8; color: #1a1a1a; }
+    code, pre { background: #f0ede5; color: #2a2a2a; border-color: #d8d2c2; }
+    a, .further-reading { color: #b8860b; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="meta">Day 9 · Phase 2 — FastAPI &amp; Backend Core</div>
+  <h1>SQLAlchemy 2.0 Async + Alembic Migrations</h1>
+  <div class="goal">Measurable goal: Define a <code>User</code> ORM model, create an Alembic migration that creates its table, apply it against a local SQLite database, and inspect the schema with <code>alembic current</code> + a SQL inspect.</div>
+</header>
+
+<section>
+  <h2>1. SQLAlchemy 2.0 ORM with <code>DeclarativeBase</code></h2>
+  <p>SQLAlchemy is Python's <span class="kw">dominant ORM</span>. Closest mental analogue from a .NET/Java background: <strong>Entity Framework Core</strong>, or Hibernate/JPA. You declare classes, the ORM generates SQL, tracks identity, detects changes. SQLAlchemy 2.0 (released 2023) introduced a <span class="kw">typed declarative style</span> that finally feels native to a strongly-typed brain — that is the only style we will use.</p>
+
+  <p><strong>The shape.</strong> Every model inherits from one shared base class:</p>
+<pre><code>from datetime import datetime, UTC
+from sqlalchemy import String, DateTime
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+class Base(DeclarativeBase):
+    pass
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    firebase_uid: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )</code></pre>
+
+  <p>Two things happen on each attribute, and you should split them in your head:</p>
+  <ol>
+    <li><span class="kw">Mapped[T]</span> — a Python type hint SQLAlchemy reads at class-creation time. Tells the ORM the <strong>Python type</strong> of the attribute and, critically, <strong>whether the column is NOT NULL</strong>.</li>
+    <li><span class="kw">mapped_column(...)</span> — the SQL-side spec. Column type (<code>String(128)</code>, <code>DateTime(timezone=True)</code>), constraints (<code>unique=True</code>, <code>primary_key=True</code>), indexes (<code>index=True</code>), defaults.</li>
+  </ol>
+
+  <p><strong>Nullability rule (internalize this):</strong> <code>Mapped[str]</code> → <code>NOT NULL</code>. <code>Mapped[str | None]</code> (or <code>Mapped[Optional[str]]</code>) → nullable. The <span class="kw">type hint is the single source of truth</span> for nullability — the SQL nullability is the same fact, expressed once. No <code>nullable=False</code> boilerplate.</p>
+
+  <p><strong>Dual-purpose class — DTO and row mapper.</strong> The <code>User</code> class is simultaneously two things:</p>
+  <ul>
+    <li><strong>DTO role.</strong> A plain in-memory object. <code>u = User(firebase_uid="abc", display_name="Hung")</code> creates a <code>User</code> instance that has not touched the database. You can read <code>u.display_name</code>, pass it around, return it from an endpoint, serialize it to JSON. At this moment it behaves like a <code>record</code> / POCO / Pydantic model — pure data, no DB involvement.</li>
+    <li><strong>Row-mapper role.</strong> The <em>same</em> class is what the ORM uses to talk to the <code>users</code> table. <code>session.add(u); await session.commit()</code> generates an <code>INSERT</code> and reads the new <code>id</code> back into <code>u.id</code>. Later <code>select(User).where(User.id == 1)</code> constructs a <code>User</code> instance from a row.</li>
+  </ul>
+
+  <p>Two doors into the same object. In some ecosystems you would have <code>UserEntity</code> + <code>UserDto</code> with a mapper between them; SQLAlchemy collapses that. A <code>User</code> you constructed in memory and a <code>User</code> the ORM loaded from a <code>SELECT</code> are indistinguishable at the Python level — same class, same attributes.</p>
+
+  <p><em>Mild gotcha worth knowing:</em> a <code>User</code> loaded by the session is <span class="kw">change-tracked</span> — <code>user.display_name = "new"</code> followed by <code>commit()</code> issues an <code>UPDATE</code>. A freshly-constructed-in-memory <code>User</code> you never <code>add</code>-ed has no such tracking; it is just data.</p>
+
+  <p><strong>Why one shared <code>Base</code> matters for tomorrow.</strong> Every model in the project will inherit from this same <code>Base</code>. <code>Base.metadata</code> is a registry of every declared table. Alembic autogenerate works by <span class="kw">diffing <code>Base.metadata</code> against the live database</span> — it can only see tables that share this <code>Base</code>. If you accidentally declare two <code>Base</code> classes (one per file because you forgot to import the shared one), you get migrations that only know about half your schema and silently miss the rest. <strong>One Base. Imported everywhere. Always.</strong></p>
+
+  <p><strong>Today's practical fact:</strong> every model inherits from one shared <code>Base</code>. Alembic will diff <code>Base.metadata</code> against the database to autogenerate migrations.</p>
+
+  <a class="further-reading" href="https://docs.sqlalchemy.org/en/20/orm/quickstart.html" target="_blank" rel="noopener">Further reading: SQLAlchemy ORM Quickstart</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>Given this declaration:</p>
+<pre><code>class Player(Base):
+    __tablename__ = "players"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    handle: Mapped[str] = mapped_column(String(32), unique=True)
+    bio: Mapped[str | None] = mapped_column(String(500))
+    level: Mapped[int] = mapped_column(default=1)</code></pre>
+    <p>For each of the four columns, tell me:</p>
+    <ol>
+      <li>Is it <code>NULL</code> or <code>NOT NULL</code> in the resulting SQL schema?</li>
+      <li><em>Why</em> — what specific piece of the Python declaration is the source of truth for that nullability? One short line per column.</li>
+    </ol>
+    <div class="hint">Answer in chat — the teacher will walk you through this section first.</div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Async Engine and <code>AsyncSession</code></h2>
+  <p>You met <code>async def</code> / <code>await</code> on Day 5. Now we wire SQLAlchemy onto the same event loop.</p>
+
+  <p><strong>Why async at the DB layer.</strong> FastAPI runs async. If you hand it a <em>blocking</em> DB driver (regular <code>psycopg2</code>, regular <code>sqlite3</code>), every query <span class="kw">freezes the event loop</span> while it waits for the network/disk — no other request progresses for those 5–50 ms. With many concurrent requests this collapses throughput hard. The fix: an async DB driver + async ORM session, so <code>await session.execute(...)</code> yields the loop while the DB does its work, exactly like Day 5's <code>await client.get(url)</code>.</p>
+
+  <p><strong>The two long-lived objects.</strong></p>
+<pre><code>from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+
+DATABASE_URL = "sqlite+aiosqlite:///./dev.db"
+engine = create_async_engine(DATABASE_URL, echo=False)
+SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)</code></pre>
+
+  <ul>
+    <li><span class="kw">engine</span> — created <strong>once at startup</strong>, lives the whole process lifetime. Owns the connection pool. Think of it as "the DB connection factory + pool". Never re-create per request.</li>
+    <li><span class="kw">SessionLocal</span> — a <em>factory</em> (callable that returns a fresh <code>AsyncSession</code>). Cheap to invoke. <strong>One session per HTTP request.</strong></li>
+  </ul>
+
+  <p>The DSN <code>sqlite+aiosqlite:///./dev.db</code> has three parts: dialect (<code>sqlite</code>) + async driver (<code>aiosqlite</code>) + path. Tomorrow it becomes <code>postgresql+asyncpg://user:pw@host/db</code>. The two strings are the <em>only</em> difference between today's local dev and tomorrow's Postgres.</p>
+
+  <p><strong>Per-request session via FastAPI dependency.</strong></p>
+<pre><code>async def get_session() -> AsyncSession:
+    async with SessionLocal() as session:
+        yield session</code></pre>
+
+  <p>This is the same <code>Depends</code>-with-generator pattern you used Day 8 for <code>request_id</code>. The <code>async with</code> block opens a session before <code>yield</code> and closes it after — even if the endpoint raises. Endpoint signature: <code>async def create_user(..., db: AsyncSession = Depends(get_session))</code>. <strong>One session = one unit-of-work = one HTTP request.</strong> Never share a session between requests; sessions hold transactional state and identity-map caches scoped to a single logical operation.</p>
+
+  <p><strong>Unit-of-work mental model.</strong> A session is a <em>change set in memory</em>. You <code>session.add(obj)</code>, run queries, mutate loaded objects — none of it hits the DB until you <code>await session.commit()</code>, at which point the ORM emits the accumulated <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> in one transaction. <code>await session.rollback()</code> discards the change set. The session is the boundary between "Python land" and "SQL land".</p>
+
+  <p><strong>The <code>expire_on_commit=False</code> setting — important and non-obvious.</strong> By default, after <code>commit()</code>, SQLAlchemy <span class="kw">expires</span> every loaded object: the next attribute access on <code>user.display_name</code> triggers a fresh <code>SELECT</code> to re-read from DB. The reason for this default is sync-world: in long-lived sessions, another transaction could have changed the row, so re-reading is safer.</p>
+
+  <p>In an async web request, that default is almost always wrong. The typical flow is: load object → mutate → commit → serialize to JSON for response. With expiration on, the JSON serialization step touches every attribute and triggers an extra round-trip <em>per attribute</em> — N pointless <code>SELECT</code>s after a commit that already had the latest data. Turn it off with <span class="kw">expire_on_commit=False</span>. The session is short-lived (one request) so the staleness risk doesn't apply.</p>
+
+  <p><strong>Today's practical fact:</strong> <code>engine</code> once at startup, <code>session</code> per request via <code>Depends(get_session)</code>. <code>expire_on_commit=False</code> always.</p>
+
+  <a class="further-reading" href="https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html" target="_blank" rel="noopener">Further reading: SQLAlchemy Async ORM</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>You're writing a FastAPI endpoint that creates a user and returns the created row as JSON:</p>
+<pre><code>@router.post("/users", response_model=UserOut, status_code=201)
+async def create_user(
+    payload: UserIn,
+    db: AsyncSession = Depends(get_session),
+):
+    user = User(firebase_uid=payload.firebase_uid, display_name=payload.display_name)
+    db.add(user)
+    await db.commit()
+    return user</code></pre>
+    <p>Suppose you forgot <code>expire_on_commit=False</code> when you built <code>SessionLocal</code> (so the default <code>True</code> is in effect).</p>
+    <ol>
+      <li>When FastAPI serializes the returned <code>user</code> object into JSON for <code>UserOut</code>, what does SQLAlchemy do behind the scenes for <em>each</em> attribute it reads off <code>user</code>? One sentence.</li>
+      <li>A <code>User</code> has 4 columns (<code>id</code>, <code>firebase_uid</code>, <code>display_name</code>, <code>created_at</code>). Roughly how many DB round-trips does serializing one <code>user</code> cost in the misconfigured setup, and which round-trip(s) are wasted?</li>
+    </ol>
+    <div class="hint">Answer in chat — apply the expiration mechanism to the post-commit serialize step.</div>
+  </div>
+</section>
+
+<section>
+  <h2>3. Why We Use an ORM</h2>
+  <p>You could write raw SQL with <code>asyncpg</code> directly. People do, and it's fine for some shapes — small services, hot loops where you've measured the ORM as the bottleneck, or queries the ORM expresses awkwardly. But for a backend with many tables and a multi-month lifespan, an ORM earns its keep on three fronts.</p>
+
+  <p><strong>1. Type-safe access.</strong> <code>user.display_name</code> autocompletes; a typo (<code>user.dispaly_name</code>) is a static error your editor flags before you run the program. Raw SQL strings hide typos until the moment a user hits the buggy code path in production. This matters more in Python than in C# because Python's runtime catches name typos late — the ORM gives you back the IDE-driven safety you took for granted in EF Core.</p>
+
+  <p><strong>2. Migrations.</strong> With <span class="kw">Alembic</span> (next concept), schema changes become diffable, reviewable, reversible Python files. You commit them to git, code-review them like any other change, roll them forward and back. Hand-managed <code>ALTER TABLE</code> scripts get out of sync between dev and prod within a quarter — someone runs an ad-hoc SQL command on prod, forgets to commit it, the next dev machine doesn't have the column, and you spend an afternoon debugging "works on my machine". Alembic eliminates that whole class of drift.</p>
+
+  <p><strong>3. Portability.</strong> Your model code is the same against SQLite and PostgreSQL. Today we develop on SQLite for zero-setup; tomorrow we point at PostgreSQL and the model code <em>does not change</em>. The DSN string flips from <code>sqlite+aiosqlite:///./dev.db</code> to <code>postgresql+asyncpg://...</code>. That's it. The <code>User</code> class, the queries, the session pattern — all the same.</p>
+
+  <p><strong>The cost is a learning curve and the occasional N+1 surprise.</strong> N+1 is the classic ORM footgun: you load a list of users, then in a loop access <code>user.scores</code>, and the ORM silently issues one <code>SELECT</code> per user instead of one <code>JOIN</code>. SQLAlchemy gives you tools (<code>selectinload</code>, <code>joinedload</code>) to avoid it once you spot the pattern. Both costs (the curve and the N+1 awareness) are paid once and then you have them.</p>
+
+  <p><strong>Escape hatch.</strong> When the ORM can't express a query well — recursive CTEs, complex window functions, vendor-specific PostgreSQL features — drop to <code>text("...")</code> for that one query. The ORM and raw SQL coexist in the same session. Don't treat the ORM as a religion; treat it as a default that pays for itself most of the time.</p>
+
+  <p><strong>Today's practical fact:</strong> the ORM is your default. Reach for raw SQL only when you've proven the ORM can't do it.</p>
+
+  <a class="further-reading" href="https://docs.sqlalchemy.org/en/20/orm/" target="_blank" rel="noopener">Further reading: SQLAlchemy ORM</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>You inherit a Python service that uses raw <code>asyncpg</code> directly — no ORM. It has 12 tables and is 18 months old. The team hits a bug where prod's <code>users</code> table has a column that staging doesn't.</p>
+    <ol>
+      <li>Which of the three "ORM earns its keep" benefits would have prevented this specific bug, and how? One sentence.</li>
+      <li>Name one situation where you would still recommend keeping a particular query as raw SQL even after an ORM migration. One sentence.</li>
+    </ol>
+    <div class="hint">Answer in chat — the teacher will hint if needed.</div>
+  </div>
+</section>
+
+<section>
+  <h2>4. Alembic Basics</h2>
+  <p><span class="kw">Alembic</span> is SQLAlchemy's migration tool. Think Entity Framework Migrations, but file-based and version-controlled. A <em>migration</em> is a Python file in <code>alembic/versions/</code> that describes a forward (<code>upgrade()</code>) and backward (<code>downgrade()</code>) schema change. Alembic tracks which ones are applied in a small table called <code>alembic_version</code>, which lives in your application database alongside your real tables.</p>
+
+  <p><strong>The four commands you'll actually type.</strong></p>
+<pre><code>alembic init alembic                                  # one-time scaffold
+alembic revision --autogenerate -m "create users"     # diff Base.metadata vs DB, write file
+alembic upgrade head                                  # apply all unapplied migrations
+alembic downgrade -1                                  # roll back one</code></pre>
+
+  <p><strong>Anatomy of a migration file.</strong> Each generated file has a <code>revision</code> id (a short hex string), a <code>down_revision</code> pointer to the previous migration, and the two functions:</p>
+<pre><code>def upgrade() -&gt; None:
+    op.create_table(
+        "users",
+        sa.Column("id", sa.Integer, primary_key=True),
+        sa.Column("firebase_uid", sa.String(128), nullable=False),
+        ...
+    )
+    op.create_index("ix_users_firebase_uid", "users", ["firebase_uid"], unique=True)
+
+def downgrade() -&gt; None:
+    op.drop_index("ix_users_firebase_uid", table_name="users")
+    op.drop_table("users")</code></pre>
+
+  <p>The <code>down_revision</code> chain is what lets Alembic walk backward — each migration knows what came before, forming a linked list (or graph if you have branches, which we won't).</p>
+
+  <p><strong><code>--autogenerate</code> is the killer feature.</strong> It diffs your model classes (<code>Base.metadata</code>) against the live DB schema and writes the SQL for you. <em>Always</em> read the generated file before applying — autogenerate is good but <span class="kw">not perfect</span>. Things it gets right: new tables, new columns, new indexes, new constraints. Things it misses or guesses badly: column renames (sees a drop + add instead), some constraint changes, table renames, anything that needs human intent. The workflow is: run autogenerate → open the file → edit if needed → <code>upgrade head</code>.</p>
+
+  <p><strong>Idempotency makes deploys safe.</strong> <code>alembic current</code> prints the revision id of the database; <code>alembic history</code> shows the chain. Re-running <code>alembic upgrade head</code> against an up-to-date DB is a <span class="kw">no-op</span> — Alembic checks <code>alembic_version</code> against the file chain and skips already-applied revisions. That idempotency is what makes "run migrations on every deploy" a safe default. No need for "did we already run it?" guards in your deploy script.</p>
+
+  <p><strong>The discipline.</strong> Every schema change is a migration file, committed to git, reviewed like code. <strong>Never <code>ALTER TABLE</code> by hand on a database you care about.</strong> The moment you do, your migrations no longer describe reality — autogenerate will try to "fix" the drift with whatever it thinks should be there, and you'll get a mess. Migration discipline is what keeps schema evolution sane over months and team members.</p>
+
+  <p><strong>Today's practical fact:</strong> every schema change is a migration file, committed to git, reviewed like code. Always read autogenerated files before applying.</p>
+
+  <a class="further-reading" href="https://alembic.sqlalchemy.org/en/latest/tutorial.html" target="_blank" rel="noopener">Further reading: Alembic Tutorial</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>You rename the column <code>display_name</code> to <code>username</code> on the <code>User</code> model and run <code>alembic revision --autogenerate -m "rename display_name"</code>.</p>
+    <ol>
+      <li>What will the autogenerated file most likely contain in <code>upgrade()</code> — one operation, two operations, or something else? Why?</li>
+      <li>Why is that the wrong thing to apply against a production database, and what's the practical fix you'd make to the file before <code>upgrade head</code>?</li>
+    </ol>
+    <div class="hint">Answer in chat — think about what autogenerate can and cannot infer about <em>intent</em>.</div>
+  </div>
+</section>
+
+<section>
+  <h2>5. Why SQLite Today, PostgreSQL Tomorrow</h2>
+  <p><span class="kw">SQLite</span> is a single file on disk with no server process. <code>pip install aiosqlite</code> and you're querying — no Docker, no <code>pg_hba.conf</code>, no port, no password. That's exactly what we want today: <strong>zero infrastructure, focus on the ORM and Alembic.</strong> If today's lesson also required you to install Docker, configure Postgres, set up a user/database/role, and debug network plumbing, half the day would be plumbing instead of SQLAlchemy.</p>
+
+  <p><strong>But SQLite is wrong for a production game backend.</strong> It has real limits that don't show up in tutorials but bite hard at scale:</p>
+  <ul>
+    <li><span class="kw">Single-writer serialization.</span> SQLite serializes writes — one writer at a time, full-DB lock. Two concurrent users submitting scores both wait. PostgreSQL has row-level locking and MVCC; concurrent writers don't block each other unless they touch the same row.</li>
+    <li><span class="kw">Weak typing on columns.</span> SQLite uses "type affinity": declare a column <code>INTEGER</code>, it'll happily store the string <code>"abc"</code> in it. PostgreSQL rejects type mismatches at insert time. SQLite's leniency hides bugs you'd catch instantly in Postgres.</li>
+    <li><span class="kw">No JSONB.</span> We need JSONB later for save-game blobs (Day 17). SQLite has a <code>JSON</code> function set, but it's text-based — no efficient indexing of nested keys, no GIN indexes, no <code>jsonb_path_ops</code>. On Postgres, JSONB with a GIN index is the difference between <code>O(log N)</code> and <code>O(N)</code> for "find all saves where <code>data-&gt;'inventory'-&gt;'gold' &gt; 1000</code>".</li>
+    <li><span class="kw">Not a server.</span> SQLite is a library that opens a file. You can't scale it horizontally, can't connect from multiple machines without copying the file, can't use connection pooling in any meaningful sense, can't run replicas. PostgreSQL is a server you can give a real connection pool, replicas, point-in-time recovery, and managed-service support (RDS, Neon, Supabase).</li>
+  </ul>
+
+  <p><strong>The migration plan.</strong> Tomorrow (Day 10) we boot Postgres in Docker, change the DSN string from <code>sqlite+aiosqlite:///./dev.db</code> to <code>postgresql+asyncpg://...</code>, re-run <code>alembic upgrade head</code> against the new database, and the same model code works. <strong>The model code does not notice the engine swap.</strong> That portability is exactly why we wrote against SQLAlchemy and not against <code>aiosqlite</code> directly: the abstraction pays off when we change engines.</p>
+
+  <p><strong>The lesson behind the choice.</strong> "Develop on the simplest thing that works, deploy on the right thing." Local dev should be fast to bring up — every minute spent fighting infrastructure on Day 1 is a minute not spent learning the actual subject. But you make the choice with eyes open: you know SQLite has real limits, and you've chosen tooling (the ORM) that lets you swap to the production database without rewriting the application.</p>
+
+  <p><strong>Today's practical fact:</strong> today's DSN is <code>sqlite+aiosqlite:///./dev.db</code>. Tomorrow it becomes <code>postgresql+asyncpg://...</code>. The rest of the app does not notice.</p>
+
+  <a class="further-reading" href="https://www.sqlite.org/whentouse.html" target="_blank" rel="noopener">Further reading: When to Use SQLite</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>A teammate suggests "let's just ship the game backend on SQLite — it works on your laptop, no need for Postgres". For each of the four SQLite limits above, give one concrete production scenario where it would bite the game backend. One short line per limit:</p>
+    <ol>
+      <li>Single-writer serialization →</li>
+      <li>Weak typing →</li>
+      <li>No JSONB indexing →</li>
+      <li>Not a server →</li>
+    </ol>
+    <div class="hint">Answer in chat — connect each limit to a specific feature in the plan (scores, leaderboard, save blobs, deployment).</div>
+  </div>
+</section>
+
+<footer>
+  Read alongside the chat walkthrough. The teacher will Socratic-check each section live.
+</footer>
+</body>
+</html>
