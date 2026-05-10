@@ -2,7 +2,7 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-09 23:21
+**Last session:** 2026-05-10 23:49
 **Current day:** 9
 **Total days:** 30
 **Plan:** ./plan.md
@@ -160,7 +160,7 @@
 ### Day 9 - [SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
 - Status: in-progress
 - Tasks:
-  - [ ] Theory: SQLAlchemy 2.0 ORM (DeclarativeBase), async engine/AsyncSession, Alembic, ORM + SQLite-first rationale
+  - [x] Theory: SQLAlchemy 2.0 ORM (DeclarativeBase), async engine/AsyncSession, Alembic, ORM + SQLite-first rationale
   - [ ] Exercise 1: Define User and migrate
   - [ ] Exercise 2: Add ScoreEntry with foreign key
   - [ ] Measurable goal verification
@@ -169,7 +169,7 @@
 - Measurable goal met: -
 - Struggles: -
 - Breakthroughs: -
-- Notes: Theory progress — covered DeclarativeBase (Section 1), Async Engine + AsyncSession (Section 2), Why We Use an ORM (Section 3); next: Alembic Basics (Section 4). Mid-theory clarifications: (1) DTO vs row-mapper dual role; (2) expiration is row-grained, not per-attribute — 1 wasted SELECT per object on commit, scaling to N round-trips on list endpoints; (3) ORM benefit framed mechanically as "Alembic forces every schema change into a committed file → no ad-hoc ALTER TABLE drift between dev/staging/prod".
+- Notes: Theory complete — all 5 sections cleared (DeclarativeBase, Async Engine + AsyncSession, Why ORM, Alembic Basics, SQLite-vs-Postgres). Mid-theory refinements: (1) DTO vs row-mapper dual role; (2) expiration is row-grained, not per-attribute — 1 wasted SELECT per object on commit, scaling to N round-trips on list endpoints; (3) ORM mechanical benefit = Alembic forces every schema change into a committed file → no ad-hoc ALTER TABLE drift; (4) `alembic_version` lives in DB (not FS) because each env has independent state; autogenerate emits drop+add for renames (data loss) — fix is op.alter_column(new_column_name=...); (5) JSONB / USING gin on SQLite fails at `alembic upgrade head` (DDL compile), not query time — Postgres-dialect types are a one-way door.
 
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - Status: not-started
