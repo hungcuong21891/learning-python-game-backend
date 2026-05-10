@@ -2,7 +2,7 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-07 22:50
+**Last session:** 2026-05-09 23:21
 **Current day:** 9
 **Total days:** 30
 **Plan:** ./plan.md
@@ -158,7 +158,7 @@
 - Notes: Style nits left in main.py: double-space `from fastapi import  Depends, FastAPI` (cosmetic). Phase 2 (FastAPI) on track; Day 9 begins SQLAlchemy + Alembic.
 
 ### Day 9 - [SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
-- Status: not-started
+- Status: in-progress
 - Tasks:
   - [ ] Theory: SQLAlchemy 2.0 ORM (DeclarativeBase), async engine/AsyncSession, Alembic, ORM + SQLite-first rationale
   - [ ] Exercise 1: Define User and migrate
@@ -169,7 +169,7 @@
 - Measurable goal met: -
 - Struggles: -
 - Breakthroughs: -
-- Notes: -
+- Notes: Theory progress — covered DeclarativeBase (Section 1), Async Engine + AsyncSession (Section 2), Why We Use an ORM (Section 3); next: Alembic Basics (Section 4). Mid-theory clarifications: (1) DTO vs row-mapper dual role; (2) expiration is row-grained, not per-attribute — 1 wasted SELECT per object on commit, scaling to N round-trips on list endpoints; (3) ORM benefit framed mechanically as "Alembic forces every schema change into a committed file → no ad-hoc ALTER TABLE drift between dev/staging/prod".
 
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - Status: not-started
