@@ -2,7 +2,7 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-07 22:50
+**Last session:** 2026-05-10 11:01
 **Current day:** 9
 **Total days:** 30
 **Plan:** ./plan.md
@@ -158,7 +158,7 @@
 - Notes: Style nits left in main.py: double-space `from fastapi import  Depends, FastAPI` (cosmetic). Phase 2 (FastAPI) on track; Day 9 begins SQLAlchemy + Alembic.
 
 ### Day 9 - [SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
-- Status: not-started
+- Status: in-progress
 - Tasks:
   - [ ] Theory: SQLAlchemy 2.0 ORM (DeclarativeBase), async engine/AsyncSession, Alembic, ORM + SQLite-first rationale
   - [ ] Exercise 1: Define User and migrate
@@ -169,7 +169,7 @@
 - Measurable goal met: -
 - Struggles: -
 - Breakthroughs: -
-- Notes: -
+- Notes: Theory progress — covered DeclarativeBase (section 1); next: Async Engine and AsyncSession (section 2). Remaining: Why ORM (section 3), Alembic Basics (section 4), SQLite-first rationale (section 5).
 
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - Status: not-started

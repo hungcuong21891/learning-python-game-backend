@@ -19,7 +19,7 @@ From the chosen tracker:
 
 Open the session by stating: "Resuming `<slug>`, Day `D` of `N` (`<theme>`). Last completed task: `<previous task>`. Next task: `<resume task>`. X tasks remaining today before we can move to Day `D+1`."
 
-Append a `session-start` entry to `log.md` (detail: `--continue flow, resume at <task>`) before delivering any lesson content. Read the last few entries in `log.md` for narrative context — they tell you where the prior session ended (e.g. on a hint, on a failed AC) so the recap can be specific.
+Append a `session-start` entry to `log.md` (detail: `--continue flow, resume at <task>`) before delivering any lesson content, then commit per the Commit Protocol in `../log-format.md`. Read the last few entries in `log.md` for narrative context — they tell you where the prior session ended (e.g. on a hint, on a failed AC) so the recap can be specific.
 
 ## Step C3 - Resume at the Task
 

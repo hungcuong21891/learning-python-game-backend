@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p .claude/skills/teaching-from-scratch/references/flows)",
+      "Bash(mv .claude/skills/teaching-from-scratch/references/plan-flow.md .claude/skills/teaching-from-scratch/references/continue-flow.md .claude/skills/teaching-from-scratch/references/surrender-flow.md .claude/skills/teaching-from-scratch/references/evaluate-flow.md .claude/skills/teaching-from-scratch/references/daily-lesson-delivery.md .claude/skills/teaching-from-scratch/references/flows/)"
+    ]
+  }
+}

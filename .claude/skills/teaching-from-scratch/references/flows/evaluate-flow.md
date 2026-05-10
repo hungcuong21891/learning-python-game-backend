@@ -150,7 +150,7 @@ Append ONE entry to `log.md`:
 ```
 YYYY-MM-DD HH:MM | Day <current_day> | evaluation-rendered | scope=Days 1..<max(C)>; pace-delta=<delta>d; hint=<n>/day; first-submit-AC=<pct>%; surrenders=<n>; comp-acc=<pct>%
 ```
-Do NOT modify the tracker. Do NOT write any other file.
+Do NOT modify the tracker. Do NOT write any other file. Commit the log entry per the Commit Protocol in `../log-format.md` (`learn(<goal-slug>): evaluation-rendered — Days 1..N`).
 
 ## Step E7 - Continuation Prompt
 

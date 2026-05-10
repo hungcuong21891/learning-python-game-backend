@@ -131,6 +131,7 @@ Cross-link discipline:
 - Each day file links Previous/Next and back to `plan.md` + `tracker.md`.
 - All three locations MUST agree on filenames; rename in one pass if changing.
 - `log.md` is paired with `tracker.md` — every tracker save has a matching log append for the same event. See `references/log-format.md`.
+- **Every log append MUST be followed by a git commit** covering the log + paired tracker/day-file changes. One commit per log entry, conventional message `learn(<goal-slug>): <action> — <detail>`. Full Commit Protocol (staging, message format, failure handling, non-git environments) in `references/log-format.md`.
 
 ## Security Policy
 
