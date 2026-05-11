@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 10 — PostgreSQL via Docker, Connect from FastAPI</title>
+<style>
+  :root {
+    --bg: #11161d;
+    --surface: #161c25;
+    --text: #dde3ec;
+    --muted: #8a94a3;
+    --accent: #f0b429;
+    --accent-soft: #5a4716;
+    --rule: #2a313c;
+    --code-bg: #1c2330;
+    --code-text: #e8eef7;
+    --code-border: #28303d;
+    --check-bg: #1d2330;
+    --check-border: #f0b429;
+    --check-label: #f0b429;
+    --kw-bg: rgba(240, 180, 41, 0.15);
+    --kw-text: #ffd76a;
+    --link: #62b0ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; color: var(--text); max-width: 72ch; margin: 2.5rem auto; padding: 0 1.25rem 4rem; line-height: 1.65; font-size: 17px; }
+  ::selection { background: var(--accent); color: #11161d; }
+  header { border-bottom: 2px solid var(--rule); padding-bottom: 1rem; margin-bottom: 2rem; }
+  header .meta { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  header h1 { margin: 0 0 0.75rem; font-size: 1.85rem; line-height: 1.2; color: var(--text); }
+  header .goal { font-style: italic; color: var(--muted); font-size: 0.95rem; }
+  h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 0.75rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--rule); color: var(--text); }
+  p { margin: 0.75rem 0; }
+  a { color: var(--link); }
+  code { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; background: var(--code-bg); color: var(--code-text); padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.9em; border: 1px solid var(--code-border); }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 0.9rem 1rem; overflow-x: auto; border-radius: 4px; font-size: 0.85rem; line-height: 1.5; border: 1px solid var(--code-border); }
+  pre code { background: none; padding: 0; font-size: inherit; border: none; }
+  .kw { background: var(--kw-bg); color: var(--kw-text); padding: 0.05em 0.3em; border-radius: 2px; font-weight: 600; }
+  strong { color: #ffe9a8; }
+  em { color: #d8e1ee; }
+  ol, ul { margin: 0.5rem 0 0.75rem 1.4rem; padding: 0; }
+  li { margin: 0.35rem 0; }
+  .further-reading { display: inline-block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .further-reading:hover { color: #ffd76a; }
+  .socratic-check { background: var(--check-bg); border-left: 4px solid var(--check-border); padding: 0.9rem 1.1rem; margin: 1.25rem 0 0; border-radius: 0 4px 4px 0; box-shadow: 0 0 0 1px var(--rule); }
+  .socratic-check .label { font-weight: 700; color: var(--check-label); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.4rem; }
+  .socratic-check .hint { color: var(--muted); font-style: italic; font-size: 0.85rem; margin-top: 0.5rem; }
+  .socratic-check ol, .socratic-check ul { margin: 0.3rem 0 0 1.2rem; padding: 0; }
+  .socratic-check li { margin: 0.3rem 0; }
+  footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); font-style: italic; text-align: center; }
+  @media print {
+    html, body { background: white; color: black; }
+    body { max-width: 100%; }
+    .socratic-check { page-break-inside: avoid; background: #fff8e1; color: #1a1a1a; }
+    .kw { background: #fff3b8; color: #1a1a1a; }
+    code, pre { background: #f0ede5; color: #2a2a2a; border-color: #d8d2c2; }
+    a, .further-reading { color: #b8860b; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="meta">Day 10 · Phase 2 — FastAPI &amp; Backend Core</div>
+  <h1>PostgreSQL via Docker, Connect from FastAPI</h1>
+  <div class="goal">Measurable goal: Run PostgreSQL 16 in Docker, point Alembic at it, re-run migrations, and have a FastAPI endpoint <code>GET /users/{id}</code> that reads a real row from PG.</div>
+</header>
+
+<section>
+  <h2>1. Why PostgreSQL for a Game Backend</h2>
+  <p>PostgreSQL is a 30-year-old, <span class="kw">ACID-compliant</span>, open-source relational database that has eaten the back-end world. For a game backend specifically, four properties matter:</p>
+
+  <ol>
+    <li><strong>Real transactions.</strong> A score submission that updates a leaderboard, increments a counter, and writes an audit row either all happen or none happen. SQLite can do this but <em>only with one writer at a time</em>; PostgreSQL does it with hundreds of concurrent connections.</li>
+    <li><strong><code>JSONB</code> columns.</strong> Game saves are messy — versioned blobs whose schema changes every patch. <code>JSONB</code> lets you store the blob as <span class="kw">queryable, indexable JSON</span> without giving up the surrounding structured columns. We'll use this on Day 17.</li>
+    <li><strong>Strong types and constraints.</strong> <code>CHECK</code>, <code>UNIQUE</code>, <code>FOREIGN KEY ... ON DELETE CASCADE</code> are enforced by the DB, not by hopeful application code. Bad data does not get in.</li>
+    <li><strong>Mature operational tooling.</strong> <code>pg_dump</code>, <code>pg_restore</code>, logical replication, point-in-time recovery, <code>EXPLAIN ANALYZE</code>. When something goes wrong at 2 AM, the toolbox is deep.</li>
+  </ol>
+
+  <p>Coming from a Unity background you may have only ever touched Firebase Realtime DB or PlayerPrefs. Postgres is a different universe — <strong>server-based, schema-driven, query-language-driven</strong>. It's also the universe every backend role in the industry expects you to know.</p>
+
+  <p><strong>Today's practical fact:</strong> PG is the storage layer for users, scores, saves, and everything else with persistence requirements. Redis (Phase 3) handles only ephemeral leaderboard state.</p>
+
+  <a class="further-reading" href="https://www.postgresql.org/docs/current/intro-whatis.html" target="_blank" rel="noopener">Further reading: PostgreSQL — What Is</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>A teammate proposes: <em>"Let's keep using SQLite forever — our game has only 1,000 daily active users, well within SQLite's limits. We'll save the operational complexity of running Postgres."</em></p>
+    <ol>
+      <li>Give me <strong>two concrete features from our 30-day plan</strong> this proposal would break.</li>
+      <li>For each one, explain mechanically <em>why</em> it would break on SQLite — not just "Postgres is better". One sentence per feature.</li>
+    </ol>
+    <div class="hint">Answer in chat — anchor to the four PG properties above, not to gut feel.</div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Docker Basics: Image, Container, Volume</h2>
+  <p><span class="kw">Docker</span> is the de-facto way to run server software locally without installing it natively. Three terms you must keep straight:</p>
+
+  <ul>
+    <li><strong>Image</strong> — a <span class="kw">read-only template</span>. Think "compiled binary plus its dependencies and OS files, frozen". <code>postgres:16</code> is an image.</li>
+    <li><strong>Container</strong> — a <em>running</em> instance of an image. You can start, stop, restart, delete a container; the image stays untouched. Multiple containers can run from the same image, each isolated.</li>
+    <li><strong>Volume</strong> — a <span class="kw">named, persistent disk</span> attached to a container. By default a container's filesystem is <em>ephemeral</em>: delete the container, lose the data. A volume survives container deletes. For a database, you <strong>always</strong> attach a volume — otherwise every <code>docker rm</code> wipes your DB.</li>
+  </ul>
+
+  <p>The closest .NET analogy is iffy because .NET doesn't really have one — perhaps a NuGet package (image) installed into a project (container) using files in a known location (volume), but that mostly understates the isolation. Unity terms: image is a Prefab asset, container is the GameObject instance in the scene, volume is its serialized state.</p>
+
+  <p><strong>Today's practical fact:</strong> <code>docker run</code> with <code>-v gamepg-data:/var/lib/postgresql/data</code> keeps your DB across restarts. Without it, your data dies with the container.</p>
+
+  <a class="further-reading" href="https://docs.docker.com/get-started/overview/" target="_blank" rel="noopener">Further reading: Docker Get Started Overview</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>Junior dev runs <code>docker run --name gamepg -e POSTGRES_PASSWORD=devpw -p 5432:5432 -d postgres:16</code> (note: <strong>no <code>-v</code> flag</strong>), inserts a week's worth of test data, then runs <code>docker rm -f gamepg</code> to "clean up" and starts a fresh container the next morning.</p>
+    <ol>
+      <li>What happens to last week's data, and which of the three Docker concepts (image / container / volume) explains why?</li>
+      <li>Add the single flag that would have prevented this.</li>
+    </ol>
+    <div class="hint">Answer in chat — name the concept, then quote the flag.</div>
+  </div>
+</section>
+
+<section>
+  <h2>3. <code>docker run</code> for Postgres</h2>
+  <p>The official <code>postgres</code> image on Docker Hub is preconfigured: pass a password via env var, expose port 5432, attach a volume for the data directory, and you have a running database. The full incantation:</p>
+
+<pre><code>docker run \
+  --name gamepg \
+  -e POSTGRES_PASSWORD=devpw \
+  -p 5432:5432 \
+  -v gamepg-data:/var/lib/postgresql/data \
+  -d postgres:16</code></pre>
+
+  <p>Reading flag by flag:</p>
+  <ul>
+    <li><code>--name gamepg</code> — gives the container a <span class="kw">stable name</span>. Without this Docker picks a random one like <code>wonderful_einstein</code>.</li>
+    <li><code>-e POSTGRES_PASSWORD=devpw</code> — sets the <code>postgres</code> superuser password. The image <strong>refuses to start without it</strong>. Dev only — prod gets a real secret.</li>
+    <li><code>-p 5432:5432</code> — maps <em>host</em> port 5432 to <em>container</em> port 5432. Now <code>localhost:5432</code> reaches PG.</li>
+    <li><code>-v gamepg-data:/var/lib/postgresql/data</code> — attaches a <span class="kw">named volume</span> called <code>gamepg-data</code> at PG's data dir. First time, Docker creates the volume; subsequent runs reuse it. Your data survives <code>docker stop</code> / <code>docker rm</code>.</li>
+    <li><code>-d</code> — runs detached (background). Drop this flag to see logs in your terminal.</li>
+    <li><code>postgres:16</code> — image and tag (PG major version 16).</li>
+  </ul>
+
+  <p>After this, <code>docker ps</code> shows it running, <code>docker logs gamepg</code> tails its output, <code>docker stop gamepg</code> halts it without deleting the container, and <code>docker rm gamepg</code> deletes the container (the volume stays — that's the whole point).</p>
+
+  <p><strong>Today's practical fact:</strong> name the container, pin the major version, attach a named volume. Those three habits prevent 80% of "I lost my data" pain.</p>
+
+  <a class="further-reading" href="https://hub.docker.com/_/postgres" target="_blank" rel="noopener">Further reading: postgres on Docker Hub</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>You ran the full command above. The next morning your laptop reboots. You run <code>docker start gamepg</code> and then <code>psql -h localhost -U postgres -d postgres -c "\dt"</code>.</p>
+    <ol>
+      <li>Are yesterday's tables still there? Which flag in the original <code>docker run</code> is the reason?</li>
+      <li>Suppose you typed <code>postgres</code> instead of <code>postgres:16</code>. What's the risk three months later when Postgres 17 ships and that tag now points there?</li>
+    </ol>
+    <div class="hint">Answer in chat — flag-by-flag matters; the version-pin question is about reproducibility.</div>
+  </div>
+</section>
+
+<section>
+  <h2>4. <code>asyncpg</code> Driver and DSN Format</h2>
+  <p>A <em>driver</em> is the library that speaks the database's wire protocol. PostgreSQL has two main Python drivers:</p>
+
+  <ul>
+    <li><strong><code>psycopg</code></strong> (formerly <code>psycopg2</code>, now <code>psycopg3</code>) — the classic, sync by default, async-capable in v3, broadest feature support.</li>
+    <li><strong><code>asyncpg</code></strong> — async-native, written in Cython, roughly <span class="kw">3× faster</span> than <code>psycopg</code> for typical workloads. It speaks the binary PG protocol directly and is the preferred driver when you're already in async land.</li>
+  </ul>
+
+  <p>We use <code>asyncpg</code>. SQLAlchemy needs to know which driver to use, and the way you tell it is by extending the URL scheme:</p>
+
+<pre><code>postgresql+asyncpg://user:password@host:port/database</code></pre>
+
+  <p>That <span class="kw"><code>+asyncpg</code></span> after <code>postgresql</code> is the <strong>dialect-plus-driver</strong> tag. Without it, SQLAlchemy assumes <code>psycopg2</code> (sync) and your async session blows up at startup. Concrete example for our setup:</p>
+
+<pre><code>postgresql+asyncpg://postgres:devpw@localhost:5432/postgres</code></pre>
+
+  <p>In code, you read this from an env var so the value is configurable per environment:</p>
+
+<pre><code>import os
+DATABASE_URL = os.environ["DATABASE_URL"]
+engine = create_async_engine(DATABASE_URL)</code></pre>
+
+  <p><strong>Today's practical fact:</strong> the DSN goes in <code>DATABASE_URL</code>. The string has <em>four</em> tokens you can mistype: scheme+driver, credentials, host:port, db name. Get them right once and the rest is just SQL.</p>
+
+  <a class="further-reading" href="https://docs.sqlalchemy.org/en/20/dialects/postgresql.html#module-sqlalchemy.dialects.postgresql.asyncpg" target="_blank" rel="noopener">Further reading: SQLAlchemy PostgreSQL + asyncpg</a>
+  <div class="socratic-check">
+    <div class="label">Socratic check</div>
+    <p>A teammate sets <code>DATABASE_URL=postgresql://postgres:devpw@localhost:5432/postgres</code> (note: no <code>+asyncpg</code>) and the app crashes on the first <code>await session.execute(...)</code> with an error mentioning <code>psycopg2</code>.</p>
+    <ol>
+      <li>Why does SQLAlchemy reach for <code>psycopg2</code> here, given the teammate never installed it?</li>
+      <li>What's the smallest change to the DSN that fixes the crash, and what general rule does this reinforce about the <code>+driver</code> suffix?</li>
+    </ol>
+    <div class="hint">Answer in chat — think about defaults SQLAlchemy applies when the dialect-driver pair is incomplete.</div>
+  </div>
+</section>
+
+<footer>
+  Read alongside the chat walkthrough. The teacher will Socratic-check each section live.
+</footer>
+</body>
+</html>
