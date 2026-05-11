@@ -172,7 +172,7 @@
 - Notes: Theory complete (5 sections). Two migrations in alembic/versions/ both applied: a578eee2a47e (users), c8f29f2bd6ab (score_entries). Downgrade -1 + upgrade head round-trip verified. Carry-over to Day 11: fix `datetime.UTC` → `datetime.now(UTC)` in app/models/user.py before first INSERT.
 
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
-- Status: not-started
+- Status: in-progress
 - Tasks:
   - [ ] Theory: Why PostgreSQL for game backend, Docker basics (image/container/volume), postgres container, asyncpg DSN
   - [ ] Exercise 1: Run PG and migrate
@@ -183,7 +183,7 @@
 - Measurable goal met: -
 - Struggles: -
 - Breakthroughs: -
-- Notes: -
+- Notes: Theory progress — covered Section 1 (Why PostgreSQL: ACID concurrency via MVCC, JSONB for save blobs, DB-enforced constraints, ops tooling); next: Section 2 (Docker Basics — image/container/volume).
 
 ### Day 11 - [User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
 - Status: not-started
