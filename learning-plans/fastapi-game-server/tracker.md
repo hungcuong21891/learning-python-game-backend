@@ -161,7 +161,7 @@
 - Status: in-progress
 - Tasks:
   - [x] Theory: SQLAlchemy 2.0 ORM (DeclarativeBase), async engine/AsyncSession, Alembic, ORM + SQLite-first rationale
-  - [ ] Exercise 1: Define User and migrate
+  - [x] Exercise 1: Define User and migrate
   - [ ] Exercise 2: Add ScoreEntry with foreign key
   - [ ] Measurable goal verification
 - Completed: -
