@@ -2,8 +2,8 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-11 21:55
-**Current day:** 9
+**Last session:** 2026-05-11 22:47
+**Current day:** 10
 **Total days:** 30
 **Plan:** ./plan.md
 **Day files:** ./days/
@@ -19,7 +19,7 @@
 - [x] [Day 6 - HTTP/REST Refresher and First FastAPI App](./days/day-06-fastapi-first-app.md)
 - [x] [Day 7 - Path/Query/Body Params and Pydantic Models](./days/day-07-pydantic-models.md)
 - [x] [Day 8 - Dependency Injection, Middleware, Project Structure](./days/day-08-di-middleware-routers.md)
-- [ ] [Day 9 - SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
+- [x] [Day 9 - SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
 - [ ] [Day 10 - PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - [ ] [Day 11 - User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
 - [ ] [Day 12 - Review and Apply: Mini Blog API](./days/day-12-review-blog-api.md)
@@ -158,18 +158,18 @@
 - Notes: Style nits left in main.py: double-space `from fastapi import  Depends, FastAPI` (cosmetic). Phase 2 (FastAPI) on track; Day 9 begins SQLAlchemy + Alembic.
 
 ### Day 9 - [SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
-- Status: in-progress
+- Status: done
 - Tasks:
   - [x] Theory: SQLAlchemy 2.0 ORM (DeclarativeBase), async engine/AsyncSession, Alembic, ORM + SQLite-first rationale
   - [x] Exercise 1: Define User and migrate
-  - [ ] Exercise 2: Add ScoreEntry with foreign key
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: Theory complete — all 5 sections cleared (DeclarativeBase, Async Engine + AsyncSession, Why ORM, Alembic Basics, SQLite-vs-Postgres). Mid-theory refinements: (1) DTO vs row-mapper dual role; (2) expiration is row-grained, not per-attribute — 1 wasted SELECT per object on commit, scaling to N round-trips on list endpoints; (3) ORM mechanical benefit = Alembic forces every schema change into a committed file → no ad-hoc ALTER TABLE drift; (4) `alembic_version` lives in DB (not FS) because each env has independent state; autogenerate emits drop+add for renames (data loss) — fix is op.alter_column(new_column_name=...); (5) JSONB / USING gin on SQLite fails at `alembic upgrade head` (DDL compile), not query time — Postgres-dialect types are a one-way door.
+  - [x] Exercise 2: Add ScoreEntry with foreign key
+  - [x] Measurable goal verification
+- Completed: 2026-05-11
+- Time spent: ~multi-session 2026-05-09 → 2026-05-11
+- Measurable goal met: yes — User ORM model + Alembic migration a578eee2a47e applied to dev.db; ScoreEntry model + migration c8f29f2bd6ab chained on top with FK CASCADE; both schemas empirically verified via `sqlite3 .schema`; `alembic current` confirms head, downgrade/upgrade round-trip clean.
+- Struggles: Exercise 1 — `from db.base import Base` (missing app prefix); learner self-fixed after teacher explained sys.path resolution + absolute vs relative imports. Latent `datetime.UTC` class-vs-module bug surfaced in code review (flagged for fix before Day 11). Exercise 2 — three layered traps: (a) forgot ScoreEntry import in app/db/base.py → autogenerate emitted empty migration (didn't apply, deleted file); (b) `ondelete="CASCADE"` placed on mapped_column instead of inside ForeignKey(...) → TypeError on dialect-kwarg validator; (c) leftover empty migration blocked re-autogenerate with "Target database is not up to date" until deleted.
+- Breakthroughs: Design-thinking on CASCADE matured under three real-world scenarios — learner correctly identified that hard-delete + CASCADE is wrong for leaderboards (loses tournament history, cheater audit trail, complaint investigation) and switched to SET NULL as the production-correct choice; today's exercise still uses CASCADE per AC. `func.now()` selected over `text("CURRENT_TIMESTAMP")` for portability ahead of Day 10's Postgres swap — empirically validated when SQLite compiled it to `DEFAULT (CURRENT_TIMESTAMP)`. `alembic current` without `(head)` suffix recognized as the signal "DB is behind head" during downgrade drill.
+- Notes: Theory complete (5 sections). Two migrations in alembic/versions/ both applied: a578eee2a47e (users), c8f29f2bd6ab (score_entries). Downgrade -1 + upgrade head round-trip verified. Carry-over to Day 11: fix `datetime.UTC` → `datetime.now(UTC)` in app/models/user.py before first INSERT.
 
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - Status: not-started
