@@ -2,7 +2,7 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-14 23:26
+**Last session:** 2026-05-15 00:09
 **Current day:** 10
 **Total days:** 30
 **Plan:** ./plan.md
@@ -174,16 +174,16 @@
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - Status: in-progress
 - Tasks:
-  - [ ] Theory: Why PostgreSQL for game backend, Docker basics (image/container/volume), postgres container, asyncpg DSN
+  - [x] Theory: Why PostgreSQL for game backend, Docker basics (image/container/volume), postgres container, asyncpg DSN
   - [ ] Exercise 1: Run PG and migrate
   - [ ] Exercise 2: GET /users/{id}
   - [ ] Measurable goal verification
 - Completed: -
 - Time spent: -
 - Measurable goal met: -
-- Struggles: -
-- Breakthroughs: -
-- Notes: Theory progress — covered Section 1 (Why PostgreSQL: ACID concurrency via MVCC, JSONB for save blobs, DB-enforced constraints, ops tooling), Section 2 (Docker Basics — image/container/volume; writable-layer lifetime = container lifetime, volume moves data out of ephemeral layer); next: Section 3 (`docker run` for Postgres). HTML supplement rendered at days/html/day-10-postgres-docker.html.
+- Struggles: Section 4 Q2 (ConnectionRefused while `docker ps` shows running) — first attempt reasoned via "port 5432 already in use", which would actually fail `docker run` at startup. Corrected to: container is up but `-p` flag mis-maps (e.g. `-p 5433:5432`) or is omitted entirely → `docker ps` "Up" ≠ host-reachable.
+- Breakthroughs: Section 3 volume-reuse mechanic landed cleanly first try (rows survive `docker rm` + re-run because named volume is a separate Docker object reused by name on second `-v`). Section 4 Q1 driver-tag fix nailed immediately (`postgresql://` → `postgresql+asyncpg://`).
+- Notes: Theory complete — all 4 sections cleared (Why PostgreSQL, Docker Basics, `docker run` for PG, asyncpg + DSN). HTML supplement at days/html/day-10-postgres-docker.html. Next: Exercise 1 — run PG container, point Alembic at it, migrate.
 
 ### Day 11 - [User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
 - Status: not-started
