@@ -2,7 +2,7 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-12 22:30
+**Last session:** 2026-05-14 23:26
 **Current day:** 10
 **Total days:** 30
 **Plan:** ./plan.md
@@ -183,7 +183,7 @@
 - Measurable goal met: -
 - Struggles: -
 - Breakthroughs: -
-- Notes: Theory progress — covered Section 1 (Why PostgreSQL: ACID concurrency via MVCC, JSONB for save blobs, DB-enforced constraints, ops tooling); next: Section 2 (Docker Basics — image/container/volume).
+- Notes: Theory progress — covered Section 1 (Why PostgreSQL: ACID concurrency via MVCC, JSONB for save blobs, DB-enforced constraints, ops tooling), Section 2 (Docker Basics — image/container/volume; writable-layer lifetime = container lifetime, volume moves data out of ephemeral layer); next: Section 3 (`docker run` for Postgres). HTML supplement rendered at days/html/day-10-postgres-docker.html.
 
 ### Day 11 - [User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
 - Status: not-started
