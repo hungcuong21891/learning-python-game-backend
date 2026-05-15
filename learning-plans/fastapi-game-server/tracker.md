@@ -2,7 +2,7 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-15 00:09
+**Last session:** 2026-05-15 22:30
 **Current day:** 10
 **Total days:** 30
 **Plan:** ./plan.md
@@ -175,15 +175,15 @@
 - Status: in-progress
 - Tasks:
   - [x] Theory: Why PostgreSQL for game backend, Docker basics (image/container/volume), postgres container, asyncpg DSN
-  - [ ] Exercise 1: Run PG and migrate
+  - [x] Exercise 1: Run PG and migrate
   - [ ] Exercise 2: GET /users/{id}
   - [ ] Measurable goal verification
 - Completed: -
 - Time spent: -
 - Measurable goal met: -
-- Struggles: Section 4 Q2 (ConnectionRefused while `docker ps` shows running) — first attempt reasoned via "port 5432 already in use", which would actually fail `docker run` at startup. Corrected to: container is up but `-p` flag mis-maps (e.g. `-p 5433:5432`) or is omitted entirely → `docker ps` "Up" ≠ host-reachable.
-- Breakthroughs: Section 3 volume-reuse mechanic landed cleanly first try (rows survive `docker rm` + re-run because named volume is a separate Docker object reused by name on second `-v`). Section 4 Q1 driver-tag fix nailed immediately (`postgresql://` → `postgresql+asyncpg://`).
-- Notes: Theory complete — all 4 sections cleared (Why PostgreSQL, Docker Basics, `docker run` for PG, asyncpg + DSN). HTML supplement at days/html/day-10-postgres-docker.html. Next: Exercise 1 — run PG container, point Alembic at it, migrate.
+- Struggles: Section 4 Q2 (ConnectionRefused while `docker ps` shows running) — first attempt reasoned "port 5432 already in use" (would fail `docker run` at startup, not produce running-but-unreachable). Corrected to `-p` flag mis-map or omission. Ex1 plan-phase Q4 (volume persistence test) first attempt was just `stop`/`start` with no before/after queries — corrected to 3-step write+restart+read. Ex1 execution hit two install/config gaps: (a) `ModuleNotFoundError: No module named 'asyncpg'` — driver not installed in venv, self-fixed with pip install + freeze; (b) `InvalidCatalogNameError: database "game" does not exist` — DSN named a DB the image never created; self-fixed by switching DSN to default `postgres` DB. AC1 graded FAIL on first submission — env.py had hard-coded DSN string instead of `os.environ["DATABASE_URL"]`; corrected on resubmit and verified via `alembic current` returning `c8f29f2bd6ab (head)`.
+- Breakthroughs: Section 3 volume-reuse mechanic landed cleanly first try (rows survive `docker rm` + re-run because named volume is a separate Docker object reused by name on second `-v`). Section 4 Q1 driver-tag fix nailed immediately (`postgresql://` → `postgresql+asyncpg://`). Ex1 AC3 empirically proven end-to-end — same row (id=1, firebase_uid=124, cuong) returned before AND after `docker stop`/`docker start`, demonstrating the volume claim from theory translates to operational reality.
+- Notes: Theory complete — 4/4 sections. Exercise 1 cleared — Docker Desktop running, `gamepg` container live with `-p 5432:5432 -v gamepg-data:/var/lib/postgresql/data`, both Day 9 migrations applied to PG (`users`, `score_entries`, `alembic_version`), env-var-driven config via `config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])` in alembic/env.py, asyncpg added to requirements.txt. Next: Exercise 2 — GET /users/{id} with async session dependency + lifespan-managed engine.
 
 ### Day 11 - [User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
 - Status: not-started
