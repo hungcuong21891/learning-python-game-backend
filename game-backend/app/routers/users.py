@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.session import get_session
-from models.user import User
-from schemas.users import UserOut
+from app.db.session import get_session
+from app.models.user import User
+from app.schemas.users import UserOut
 
 
 router = APIRouter(
@@ -12,8 +12,8 @@ router = APIRouter(
     tags=["users"]
 )
 
-@router.get("/{user_id}")
-async def get_user(user_id: int, response_model=UserOut, session: AsyncSession = Depends(get_session)):
+@router.get("/{user_id}", response_model=UserOut)
+async def get_user(user_id: int, session: AsyncSession = Depends(get_session)):
     stmt = select(User).where(User.id == user_id)
     result = await session.execute(stmt)
     user = result.scalar_one_or_none()

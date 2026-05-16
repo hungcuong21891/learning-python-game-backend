@@ -24,9 +24,9 @@ async def lifespan(app: FastAPI):
         bind=app.state.engine, expire_on_commit=False
     )
     yield
-    app.state.engine.dispose()
+    await app.state.engine.dispose()
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 app.include_router(scores.router)
 app.include_router(users.router)
 

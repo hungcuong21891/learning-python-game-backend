@@ -2,8 +2,8 @@
 
 **Status:** active
 **Started:** 2026-04-26
-**Last session:** 2026-05-15 22:30
-**Current day:** 10
+**Last session:** 2026-05-16 23:38
+**Current day:** 11
 **Total days:** 30
 **Plan:** ./plan.md
 **Day files:** ./days/
@@ -20,7 +20,7 @@
 - [x] [Day 7 - Path/Query/Body Params and Pydantic Models](./days/day-07-pydantic-models.md)
 - [x] [Day 8 - Dependency Injection, Middleware, Project Structure](./days/day-08-di-middleware-routers.md)
 - [x] [Day 9 - SQLAlchemy 2.0 Async + Alembic Migrations](./days/day-09-sqlalchemy-alembic.md)
-- [ ] [Day 10 - PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
+- [x] [Day 10 - PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
 - [ ] [Day 11 - User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
 - [ ] [Day 12 - Review and Apply: Mini Blog API](./days/day-12-review-blog-api.md)
 - [ ] [Day 13 - Pytest + httpx Async Client for API Testing](./days/day-13-pytest-httpx.md)
@@ -172,21 +172,21 @@
 - Notes: Theory complete (5 sections). Two migrations in alembic/versions/ both applied: a578eee2a47e (users), c8f29f2bd6ab (score_entries). Downgrade -1 + upgrade head round-trip verified. Carry-over to Day 11: fix `datetime.UTC` → `datetime.now(UTC)` in app/models/user.py before first INSERT.
 
 ### Day 10 - [PostgreSQL via Docker, Connect from FastAPI](./days/day-10-postgres-docker.md)
-- Status: in-progress
+- Status: done
 - Tasks:
   - [x] Theory: Why PostgreSQL for game backend, Docker basics (image/container/volume), postgres container, asyncpg DSN
   - [x] Exercise 1: Run PG and migrate
-  - [ ] Exercise 2: GET /users/{id}
-  - [ ] Measurable goal verification
-- Completed: -
-- Time spent: -
-- Measurable goal met: -
-- Struggles: Section 4 Q2 (ConnectionRefused while `docker ps` shows running) — first attempt reasoned "port 5432 already in use" (would fail `docker run` at startup, not produce running-but-unreachable). Corrected to `-p` flag mis-map or omission. Ex1 plan-phase Q4 (volume persistence test) first attempt was just `stop`/`start` with no before/after queries — corrected to 3-step write+restart+read. Ex1 execution hit two install/config gaps: (a) `ModuleNotFoundError: No module named 'asyncpg'` — driver not installed in venv, self-fixed with pip install + freeze; (b) `InvalidCatalogNameError: database "game" does not exist` — DSN named a DB the image never created; self-fixed by switching DSN to default `postgres` DB. AC1 graded FAIL on first submission — env.py had hard-coded DSN string instead of `os.environ["DATABASE_URL"]`; corrected on resubmit and verified via `alembic current` returning `c8f29f2bd6ab (head)`.
-- Breakthroughs: Section 3 volume-reuse mechanic landed cleanly first try (rows survive `docker rm` + re-run because named volume is a separate Docker object reused by name on second `-v`). Section 4 Q1 driver-tag fix nailed immediately (`postgresql://` → `postgresql+asyncpg://`). Ex1 AC3 empirically proven end-to-end — same row (id=1, firebase_uid=124, cuong) returned before AND after `docker stop`/`docker start`, demonstrating the volume claim from theory translates to operational reality.
-- Notes: Theory complete — 4/4 sections. Exercise 1 cleared — Docker Desktop running, `gamepg` container live with `-p 5432:5432 -v gamepg-data:/var/lib/postgresql/data`, both Day 9 migrations applied to PG (`users`, `score_entries`, `alembic_version`), env-var-driven config via `config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])` in alembic/env.py, asyncpg added to requirements.txt. Next: Exercise 2 — GET /users/{id} with async session dependency + lifespan-managed engine.
+  - [x] Exercise 2: GET /users/{id}
+  - [x] Measurable goal verification
+- Completed: 2026-05-16
+- Time spent: ~multi-session 2026-05-14 → 2026-05-16
+- Measurable goal met: yes — PG 16 in Docker, both Day 9 migrations applied via env-var DSN, `GET /users/{id}` returns real row (id=10, firebase_uid=adbdefa, display_name=Alice, created_at iso8601 UTC) shaped by `UserOut`; unknown id → 404 `{"detail":"User not found"}`; volume-persistence Self-Check passes (same row + same created_at survive `docker stop && docker start`).
+- Struggles: Section 4 Q2 (ConnectionRefused while `docker ps` shows running) — first attempt "port 5432 already in use" (would fail `docker run` startup, not produce running-but-unreachable); corrected to `-p` mis-map/omission. Ex1 plan-phase Q4 (volume test) initially `stop`/`start` with no before/after queries; corrected to 3-step write+restart+read. Ex1 execution gaps self-fixed: (a) `ModuleNotFoundError: asyncpg` → pip install + freeze; (b) `InvalidCatalogNameError: database "game"` → switched DSN to default `postgres` DB. Ex1 AC1 FAIL first submit — hard-coded DSN in alembic/env.py; corrected on resubmit. Ex2 first submit had three bugs: (1) FATAL — `lifespan` async-cm defined but never wired to `FastAPI()`, so `app.state.SessionLocal` would AttributeError on first request; (2) `response_model=UserOut` placed in function signature instead of `@router.get(..., response_model=UserOut)` decorator arg, breaking the serialization contract; (3) imports used bare `from db.session import …` while `main.py` imports the router via `from app.routers import users` (package-prefixed) — CWD-dependent accident. All three cleanly fixed on resubmit.
+- Breakthroughs: Section 3 volume-reuse mechanic landed first try. Section 4 Q1 driver-tag fix immediate (`postgresql://` → `postgresql+asyncpg://`). Ex1 AC3 + Day 10 Self-Check both empirically proven end-to-end — same row returned across container restart, demonstrating the volume claim translates to operational reality AND that the lifespan engine recreation works on a fresh app boot. Ex2 resubmit produced the canonical FastAPI shape: lifespan engine + session_factory created ONCE, per-request `AsyncSession` via `Depends(get_session)` with async-context-managed cleanup, `select().where()` + `scalar_one_or_none()` for the SQLA 2.0 fetch shape.
+- Notes: Theory complete — 4/4 sections. Exercise 1 cleared. Exercise 2 cleared on resubmit. Day 10 Self-Check passed: `docker stop gamepg && docker start gamepg`, re-curl `/users/10` returns identical row + identical `created_at` timestamp. Style nit carried to Day 11: `app.state.engine.dispose()` in main.py lifespan is a coroutine — should be `await app.state.engine.dispose()` (currently emits RuntimeWarning at shutdown, non-fatal). Day 10 closes Phase 2's persistence beachhead — repository pattern + 409 mapping is next on Day 11.
 
 ### Day 11 - [User CRUD and Repository Pattern](./days/day-11-user-crud-repository.md)
-- Status: not-started
+- Status: in-progress
 - Tasks:
   - [ ] Theory: Repository pattern, SQLAlchemy 2.0 select() style, unique constraint to 409 mapping
   - [ ] Exercise 1: Repository module for users
