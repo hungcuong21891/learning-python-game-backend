@@ -245,3 +245,4 @@ Entries with "(backfilled)" in the detail were reconstructed from tracker state 
 - 2026-05-16 23:38 | Day 10 | goal-verified | Self-Check passed — `docker stop gamepg && docker start gamepg`, re-curl `/users/10` returns identical row with identical `created_at=2026-05-16T16:18:57.930106Z`. Proves volume persistence + lifespan engine recreation on fresh boot. Day 10 measurable goal MET.
 - 2026-05-16 23:38 | Day 10 | day-completed | Day 10 done — Phase 2 persistence beachhead established (PG in Docker + async SQLA + FastAPI lifespan + first DB-reading endpoint).
 - 2026-05-16 23:38 | Day 11 | day-started | User CRUD and Repository Pattern
+- 2026-05-17 23:38 | Day 11 | plan-adjusted | Best Practices section added to day-11-user-crud-repository.md (5 senior-staff bullets between Theory and Exercises). Skill Principle 6.4 pilot — Day 11 only; Days 12-30 to be filled before delivery; Days 1-10 left as-is (already cleared).

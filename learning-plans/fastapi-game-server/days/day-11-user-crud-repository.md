@@ -122,6 +122,16 @@ The one practical fact for today: `IntegrityError` → 409. Never let it become 
 
 *Reference: <https://www.postgresql.org/docs/current/errcodes-appendix.html>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run CRUD + repository code in real FastAPI services — not a second teaching pass on the theory above.
+
+- **Keep the repo dumb, the router thin.** The repo only knows SQL and returns ORM rows; routers own the HTTP status translation. That way the same repo function is reusable from background jobs, CLI scripts, and tests without dragging FastAPI's request context along.
+- **Pass the session as a parameter; never stash it on the repo.** Sessions are request-scoped and short-lived — a session stored on a module-level singleton or class attribute is the most common path to `DetachedInstanceError` and "transaction already closed" surprises in async SQLAlchemy.
+- **Let the database raise on uniqueness; do not pre-`SELECT`.** `select`-then-`insert` is a TOCTOU race (two concurrent POSTs both see no row, both insert). We insert blindly, catch `IntegrityError`, translate to 409 — the unique index is the only source of truth that survives concurrency.
+- **Repo signatures speak the domain, not the schema.** Prefer `get_by_firebase_uid(session, uid)` over a generic `find_user(where={"firebase_uid": uid})`. The first one tells a reader what it's for; the second one rebuilds the query builder one layer up and defeats the point of having a repo at all.
+- **Default `scalar_one_or_none()` for reads; reach for `scalar_one()` only when existence is already an invariant.** `scalar_one()` raising on a missing row turns a clean 404 path into a 500 — fine after a foreign-key lookup you've already validated, dangerous on raw user input.
+
 ## Exercises
 
 ### 1. Reproduce — Repository module
