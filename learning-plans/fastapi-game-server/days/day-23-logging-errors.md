@@ -109,6 +109,16 @@ The one practical fact for today: every request must produce a `request_id`, eve
 
 *Reference: <https://en.wikipedia.org/wiki/Tracing_(software)>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run structured logging and error handling in real FastAPI services — not a second teaching pass on the theory above.
+
+- **Every log line is JSON with named fields — no formatted strings, ever.** `logger.info(f"user {user_id} did X")` is dead-on-arrival in a log aggregator. Pick `structlog` (or stdlib + `python-json-logger`) once at startup and make it the only logger anyone in the codebase uses. Grep-by-field beats grep-by-substring on day one.
+- **`request_id` lives in a `ContextVar`, set once in middleware, never threaded through call signatures.** Passing it as an argument pollutes every function; reading it from a contextvar in a structlog processor stamps every line for free. Honour an incoming `X-Request-ID` if a proxy supplied one — that keeps the trace unified across services.
+- **One global `Exception` handler that re-raises `HTTPException` (or registers a separate handler for it).** Catch-all that swallows `HTTPException` turns your 404s into 500s and is the single most common logging-related outage. Either check `isinstance(exc, HTTPException)` and re-raise, or register the broad handler last so FastAPI's built-in 404/422 path runs first.
+- **Never leak the traceback in the response body — only the `request_id`.** Tracebacks expose file paths, library versions, sometimes credentials embedded in connection strings. The response gets `{"error": "internal", "request_id": rid}`; the full traceback goes to `log.exception(...)` where the on-call engineer can find it via `grep $rid`.
+- **Test the log shape, not just the response.** A test that asserts "this code path emits a JSON line with `error_code=X` and `request_id` present" catches the regression where someone replaces `log.info(...)` with `print(...)` during debugging. Capture log output with `caplog` and assert on parsed JSON.
+
 ## Exercises
 
 ### 1. Reproduce — JSON logging + request_id

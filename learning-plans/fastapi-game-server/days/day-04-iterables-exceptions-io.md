@@ -177,6 +177,16 @@ The one practical fact for today: `Path` for paths, `json.dumps(..., indent=2)` 
 
 *Reference: <https://docs.python.org/3/library/pathlib.html>, <https://docs.python.org/3/library/json.html>, <https://docs.python.org/3/library/csv.html>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run iteration, IO, and error handling in real backend services — not a second teaching pass on the theory above.
+
+- **`pathlib.Path` everywhere; `os.path` only when you're touching legacy code.** `Path("data") / "scores.csv"` reads as filesystem; `os.path.join("data", "scores.csv")` reads as plumbing. The cross-platform-safe `/` operator alone earns the migration.
+- **Every resource (file, socket, DB session, lock) opens inside a `with` block — no exceptions.** A bare `open()` that you remember to close 99% of the time leaks file descriptors the 1% an exception fires. `with` is one extra word and eliminates the entire class of leak.
+- **Catch the narrowest exception you actually expect, chain with `raise ... from e`, and never bare-`except:`.** `except Exception` catches `KeyboardInterrupt` on some Python versions; `except:` catches *everything* including `SystemExit`. Both swallow bugs. Narrow `except` + `raise SpecificError from e` keeps tracebacks honest.
+- **CSV reads use `csv.DictReader` with `newline=""` always.** The empty-string newline is non-negotiable on Windows — without it you get blank rows in every other position. `DictReader` over `reader` because you almost always want named access, not positional.
+- **Generator expressions over list comprehensions when you only iterate once.** `sum(n*n for n in big)` never materialises the list; `sum([n*n for n in big])` allocates the full intermediate. For batches of thousands the difference is invisible; for batches of millions it's the difference between a snappy endpoint and an OOM.
+
 ## Exercises
 
 ### 1. Reproduce — Read and filter

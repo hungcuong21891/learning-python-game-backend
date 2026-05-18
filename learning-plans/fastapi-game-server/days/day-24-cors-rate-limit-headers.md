@@ -126,6 +126,16 @@ The one practical fact for today: hardening = remove the debug endpoints, then r
 
 *Reference: <https://owasp.org/www-project-api-security/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run CORS, rate limiting, and edge hardening in real FastAPI services — not a second teaching pass on the theory above.
+
+- **`allow_origins=["*"]` never lands in production. Exact origins, loaded from env, audited per deploy.** Wildcard with credentials is silently broken anyway, and a wide-open CORS policy is how a malicious site impersonates a logged-in user. Treat the origin list as a security control on par with the firewall config.
+- **Rate-limit storage MUST be Redis the moment you run more than one worker.** In-memory storage gives each worker its own counter — the practical limit is `4 × declared_limit` with 4 workers, which is "no limit" in incident-response terms. Point slowapi at the same Redis you already run.
+- **429 responses always carry `Retry-After`. Always.** Without it, well-behaved clients retry instantly in a tight loop — the rate limiter is now contributing to the storm it was meant to stop. With it, clients can back off intelligently, and your error budget recovers.
+- **Body-size cap in middleware *and* at the reverse proxy — the middleware is the lazy 99% case.** Pure `Content-Length` checks lose to chunked encoding; the proxy is what stops a genuinely hostile upload. Day 28's Caddy gets the real cap; today's middleware is the in-app belt-and-braces guard.
+- **Debug endpoints have a deletion ticket the day they're added.** Every demo route — `/cache/{key}`, `/echo`, `/debug/*` — is an unauthenticated write surface waiting to happen. Tag them `["debug"]`, file the removal ticket immediately, and audit `/docs` after the hardening sweep to confirm they're gone.
+
 ## Exercises
 
 ### 1. Reproduce — CORS + rate limiting

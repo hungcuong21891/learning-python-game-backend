@@ -128,6 +128,16 @@ The one practical fact for today: every IO call inside a FastAPI handler should 
 
 *Reference: <https://fastapi.tiangolo.com/async/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run async I/O in real FastAPI backend services — not a second teaching pass on the theory above.
+
+- **Never call a sync-blocking function (`time.sleep`, `requests.get`, sync DB driver) inside an `async def` handler.** It blocks the *entire* event loop for every other in-flight request on that worker — one offender drags p99 latency into the seconds. Use `await asyncio.sleep`, `httpx.AsyncClient`, and the async variant of every driver.
+- **One `AsyncClient` per logical scope, not per call.** Creating `httpx.AsyncClient()` per request throws away the TCP connection pool and adds ~5–20 ms per call. In FastAPI, build one in lifespan and inject it via `Depends`; in scripts, wrap the whole batch in one `async with`.
+- **`asyncio.gather` for fixed batches, `create_task` for fire-and-track, neither for unbounded concurrency.** Gathering 10k coroutines at once will open 10k sockets and DOS your own database. Wrap fan-out in `asyncio.Semaphore` (or `asyncio.gather` over chunks) when N comes from user input.
+- **CPU work over ~10 ms goes off the loop, full stop.** `await asyncio.to_thread(fn, *args)` for occasional CPU; `ProcessPoolExecutor` for sustained CPU. A tight loop inside a handler doesn't just slow that handler — it stalls every concurrent request on the worker.
+- **`return_exceptions=True` on `gather` when partial success is acceptable; default behaviour otherwise.** The default cancels siblings and re-raises the first error — usually what you want for "all-or-nothing" workflows. Flipping the flag is an explicit signal that the caller will inspect each result.
+
 ## Exercises
 
 ### 1. Reproduce — Concurrent fetch

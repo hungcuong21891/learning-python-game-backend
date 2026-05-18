@@ -177,6 +177,16 @@ The one practical fact for today: `assert actual == expected`, run `pytest -q`, 
 
 *Reference: <https://docs.pytest.org/en/stable/getting-started.html>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run Python project bootstrap in real backend services — not a second teaching pass on the theory above.
+
+- **One venv per project, never share interpreters across repos.** `.venv` at the repo root, `.venv/` in `.gitignore`, `requirements.txt` committed. Cross-project venvs save five seconds of setup and cost you a week the first time two services need different SQLAlchemy versions.
+- **Pin exactly with `==`; use `>=` only for libraries you publish, never for apps.** App reproducibility comes from the lockfile, not from goodwill. If you outgrow `pip freeze`, jump straight to `uv pip compile` or `pip-tools` — don't stop at "mostly pinned".
+- **`if x is None` for null checks, `if x:` for emptiness, and never confuse the two.** A list with `[0]` in it is truthy; an empty list is falsy; `None` is falsy too. Mixing "is this set?" with "is this populated?" is the source of half of the "why did this branch fire?" bugs in junior code.
+- **Type hint every signature you publish, even when nothing enforces it.** The hints are documentation that your IDE actually reads, and the moment you add Pydantic/FastAPI later they become runtime contracts. The cost is one line per function; the payoff is permanent.
+- **`pytest -q` belongs in pre-commit/pre-push, not in your head.** A test you remember to run is a test you forget to run. Wire it into a hook on day one — the friction of "I'll do it before pushing" decays to zero within a week.
+
 ## Exercises
 
 ### 1. Reproduce — Project bootstrap

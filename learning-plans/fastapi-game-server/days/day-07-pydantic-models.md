@@ -151,6 +151,16 @@ The one practical fact for today: declare `status_code=201` on `POST` create end
 
 *Reference: <https://fastapi.tiangolo.com/tutorial/response-status-code/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run input/output modelling in real FastAPI services — not a second teaching pass on the theory above.
+
+- **Always split request and response models — `XIn` and `XOut`, not one shared `X`.** The day you reuse one model is the day you accidentally accept `id` from a client or echo a hashed password back. The split is two extra classes and zero ongoing cost.
+- **Push every constraint you can into `Field(...)`; never validate in the handler body.** `Field(ge=0, max_length=32)` runs before your code, returns a structured 422, and shows up in `/docs`. Hand-rolled `if value < 0: raise HTTPException(400)` does none of those things and rots.
+- **Trust the default 422 — don't catch `ValidationError` to "improve" the message.** Pydantic's 422 body names the failing field path, the rule, and the input. Client tooling (form libraries, SDK generators) all expect that shape. Customising it is a downgrade dressed up as polish.
+- **`status_code=201` on every create POST, `204` on every body-less DELETE, full stop.** FastAPI defaults to 200 because it has to; you shouldn't. The right code is a contract that survives even when the body changes shape.
+- **Use `UUID` (or DB-side `serial`/`bigserial`) for resource IDs, not `int` you control.** UUIDs let you generate IDs client-side or in code without a DB round-trip and make logs unguessable; PK serials are fine when IDs never leak. Picking `int` because it's shorter is a regret you'll pay back with a migration.
+
 ## Exercises
 
 ### 1. Reproduce — Score endpoint

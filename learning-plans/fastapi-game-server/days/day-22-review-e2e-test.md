@@ -23,6 +23,16 @@ The one practical fact for today: override Firebase, run everything else for rea
 
 *Reference: <https://fastapi.tiangolo.com/advanced/testing-dependencies/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run end-to-end integration tests in real FastAPI game backends — not a second teaching pass on the theory above.
+
+- **Override ONLY the third-party boundary (Firebase). Run Postgres and Redis for real.** Mocking the DB or Redis in an E2E test defeats the whole point — the bugs live in the wiring between layers, not inside any one layer. Stand up real services in Docker, override `current_firebase_user` to return a fixed test user, and let everything else run as production would.
+- **Assert response bodies, not just status codes.** A test that only checks `assert r.status_code == 200` happily passes when an endpoint returns the wrong user's data. Assert at least one field from the body per call (`assert r.json()["score"] == 1500`); that is the difference between "the endpoint exists" and "the endpoint works".
+- **One E2E test that covers the whole journey, not eight unit tests pretending to.** Eight isolated tests that each mock the previous layer prove nothing about the integration. The single long test that signs in → saves → scores → reads the board is worth more than the whole `test_unit_*.py` suite combined when something breaks across layers.
+- **Keep wall-clock under ~5 s by parallel-safe fixtures, not by sleeping less.** A 30 s E2E test that nobody runs is worse than a 5 s test that runs on every PR. Use connection pooling, fresh-schema-per-test, and avoid `await asyncio.sleep(...)` polling. If a real timeout matters (TTL expiry), parametrise it down to ~1 s for tests.
+- **Accept that this test changes when the journey changes — that's a feature.** A unit test that breaks when the journey shifts is brittle and noisy; an E2E that breaks is telling you the user-visible flow changed and someone should re-think the docs. Maintenance cost is the price of integration signal; pay it deliberately.
+
 ## Exercises
 
 ### 1. Reframe — End-to-end pytest

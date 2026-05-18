@@ -96,6 +96,16 @@ The one practical fact for today: ties are imperfect; if it bothers anyone, the 
 
 *Reference: <https://redis.io/docs/data-types/sorted-sets/#lexicographical-ordering>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run Redis leaderboards in real game backends — not a second teaching pass on the theory above.
+
+- **Every "best score" write uses `ZADD ... GT=True` (or `LT=True` for golf-style boards) — never plain `ZADD`.** Plain `ZADD` happily overwrites a 9000 with a 100. Wrap submission in `submit_score(board, user, score)` so callers cannot forget the flag, and unit-test the no-op path explicitly.
+- **Redis ranks; Postgres describes — never duplicate the user table into Redis.** The sorted set holds `(user_id, score)` and nothing else. Top-N response is built by `ZREVRANGE` then one batched PG `SELECT id, display_name WHERE id = ANY(:ids)`. Duplicating fields into Redis is how `display_name` goes stale after a rename.
+- **Member = internal `user_id` (the bigint), not `firebase_uid`.** External IDs change (Firebase project swap, vendor migration); the internal integer is stable for the life of the row. Keying the leaderboard on the unstable string is how you discover a backfill nightmare two years in.
+- **Clamp `n` (top-N) and `window` (around-me) at the handler — `min(n, 100)`, `min(window, 25)`.** Without a cap, a `?n=1000000` request copies a million-entry list across the network on every retry. Document the cap; return the clamped value in the response so clients can detect it.
+- **Score-encoded tiebreakers only when a designer complains.** The `score*1e10 - ts` trick adds bookkeeping at every read/write boundary; until ties cause a real UX issue, alphabetical-by-user-id is good enough. When you do reach for it, write a single `encode_score`/`decode_score` pair and *only* use those — half-encoded scores in Redis is a multi-hour debug.
+
 ## Exercises
 
 ### 1. Reproduce — Submit and top-N

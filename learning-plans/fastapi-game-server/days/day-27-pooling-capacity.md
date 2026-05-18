@@ -89,6 +89,16 @@ The one practical fact for today: write the math down with your assumed numbers;
 
 *Reference: <https://en.wikipedia.org/wiki/Little%27s_law>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually size pools and plan capacity for real FastAPI game backends — not a second teaching pass on the theory above.
+
+- **Capacity arithmetic before every config bump: `workers × (pool_size + max_overflow) ≤ PG max_connections × 0.8`.** The 80% leaves headroom for `psql`, migrations, monitoring, and the one ad-hoc query that breaks the lock during an incident. Write the inequality down in `notes/capacity.md`; refer to it whenever someone raises a number.
+- **`pool_pre_ping=True` is on. The latency cost is real but it's cheaper than the 3 a.m. `OperationalError` party.** Idle connections die silently — proxy timeouts, PG restarts, network blips — and the next checkout fails. A `SELECT 1` per checkout is one extra round-trip; that's nothing next to a midnight wake-up call.
+- **No shared state in `app.state` once you go past one worker — Redis is the only correct cache for cross-worker state.** Workers are separate Python processes with separate dicts; an in-memory cache that "works in dev" silently goes 4-way inconsistent in prod with 4 workers. If a value must be the same across the cluster, it lives in Redis.
+- **Beyond ~200 PG connections, the answer is PgBouncer (transaction pooling), not raising `max_connections` further.** Postgres process-per-connection cost is non-linear; throughput *drops* past a few hundred connections on most hardware. The honest path is a bouncer in front; the dishonest one is "let me bump it to 500 real quick".
+- **Capacity write-up is a living document: numbers, assumptions, and which metric tells you the assumption broke.** "p95 < 100 ms assuming λ = 200 req/s; if p95 climbs, the assumption to re-check first is W (slow query) or pool saturation (active connections at max)." That's actionable. "Should be fine" is not.
+
 ## Exercises
 
 ### 1. Reproduce — Tune pools

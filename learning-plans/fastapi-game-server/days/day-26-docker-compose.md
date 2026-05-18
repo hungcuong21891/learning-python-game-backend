@@ -130,6 +130,16 @@ The one practical fact for today: write `.dockerignore` *before* your first `doc
 
 *Reference: <https://docs.docker.com/build/building/context/#dockerignore-files>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run docker-compose stacks for real FastAPI game backends — not a second teaching pass on the theory above.
+
+- **Multi-stage Dockerfile is the default — single-stage is a 1 GB image with `gcc` in production.** The builder/runtime split takes 5 extra lines and cuts image size by 60–80%. Smaller images push faster, pull faster on a fresh VM, and have a smaller attack surface; there is no reason not to do this from day one.
+- **`.dockerignore` is written *before* the first `docker build`, and `.env` is non-negotiable in that list.** Once `.env` gets baked into a layer, the secret is in the image forever — layers are content-addressed and immutable, so deleting the file in a later layer doesn't help. Treat the first build as "the audit"; if `.env` shows up in `docker history`, rotate every secret.
+- **Services talk to each other by service name, never `localhost`.** Inside a container, `localhost` is the container itself; `db` resolves to the Postgres container. Every connection string in `.env` should look like `postgresql+asyncpg://app:app@db:5432/game`, and every "connection refused" in compose is this rule violated.
+- **Named volumes for stateful data — never bind-mount the host filesystem for a database in dev.** `volumes: pgdata:/var/lib/postgresql/data` survives `docker compose down`, doesn't leak permission issues from the host, and travels cleanly between machines. Bind mounts are for source code under `--reload`, not for the DB.
+- **Entrypoint runs `alembic upgrade head` before `exec uvicorn ...` — for single-replica deploys.** It's the simplest "the artifact brings itself up" pattern. The moment you scale to N replicas, replicas race on the migration step; switch to a one-shot init container/job *before* you go multi-replica, not after the first race.
+
 ## Exercises
 
 ### 1. Reproduce — Dockerfile + compose

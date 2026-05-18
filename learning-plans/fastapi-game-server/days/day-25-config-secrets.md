@@ -93,6 +93,16 @@ The one practical fact for today: `.env` is a dev convenience; in prod, the plat
 
 *Reference: <https://docs.pydantic.dev/latest/concepts/pydantic_settings/#dotenv-env-support>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run typed config and secrets in real FastAPI services — not a second teaching pass on the theory above.
+
+- **`os.environ[...]` is banned in business code. Every read goes through `get_settings()`.** Direct env-var reads bypass typing, validation, and the singleton — and they hide which settings the app actually needs. One `Settings` class is the authoritative inventory; grep against it during a security review and you've covered the config surface.
+- **`.env` is in `.gitignore` *before* the file is first created, and `.env.example` is the committed contract.** "I'll add it to gitignore later" is how the prod DB password ends up in commit `7b3a9c`. The example file doubles as onboarding docs and as the schema check ("you missed `TIME_TOKEN_SECRET` in your local env").
+- **`SecretStr` for every field that could appear in a log line — DB URL, JWT secret, API tokens.** The default `Settings.__repr__` will gladly print everything; `SecretStr` makes it `**********` and forces an explicit `.get_secret_value()` at the point of use. The extra friction is the feature.
+- **Fail-fast at startup if a required setting is missing — never default to a dev value silently.** Pydantic raises `ValidationError` on import; let it bubble up. The alternative ("if not set, default to `dev-secret`") is how a staging deploy talks to dev DB.
+- **One artefact (Docker image, git SHA) deploys everywhere; only env vars differ.** If `DEBUG=true` lives in code, you have two artefacts and twice the test surface. The 12-factor rule is the one rule worth defending: same image runs in dev, staging, prod, with config injected per environment.
+
 ## Exercises
 
 ### 1. Reproduce — Centralized Settings

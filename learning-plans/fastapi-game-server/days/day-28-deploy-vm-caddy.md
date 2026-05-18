@@ -99,6 +99,16 @@ The one practical fact for today: set the A record before starting Caddy, use TT
 
 *Reference: <https://www.cloudflare.com/learning/dns/dns-records/dns-a-record/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run cloud-VM deploys with Caddy in real game backends — not a second teaching pass on the theory above.
+
+- **Key-only SSH, non-root user, ufw default-deny — non-negotiable on minute one of every new VM.** A fresh public IP starts seeing brute-force `:22` traffic within hours. The trio above removes the entire "password guessing" attack class; skipping any of the three is how a `htop` shows an unexpected `xmrig` process the next morning.
+- **Caddy owns HTTPS — FastAPI never sees TLS, never reads a cert path.** The reverse proxy terminates TLS, talks plaintext to `localhost:8000` over the loopback. App stays portable (it doesn't care whether it's behind Caddy, nginx, or Fly's proxy), and cert rotation is Caddy's problem, not yours.
+- **DNS A record FIRST, Caddy start SECOND — order matters because Let's Encrypt validates ownership via HTTP-01.** If the subdomain doesn't resolve to the VM, ACME fails and Caddy logs it as a cert error you'll spend an hour decoding. `dig api.yourdomain.dev +short` before `systemctl start caddy`, every time.
+- **Port `:8000` is firewalled OFF from the public internet. Only `:22`, `:80`, `:443` are open.** A "harmless" exposed app port is how someone bypasses the rate limiter, the CORS policy, and the security headers all at once. The proxy is the only path in; defence in depth means even an attacker on the VM's LAN can't talk to FastAPI directly.
+- **`restart: unless-stopped` on every compose service, and verify with an actual reboot.** "The stack survives a reboot" is the cheapest disaster-recovery test there is. If `docker compose up` doesn't bring the app + DB + Redis + Caddy back automatically, you don't have a deploy, you have a tutorial.
+
 ## Exercises
 
 ### 1. Reproduce — Provision and deploy

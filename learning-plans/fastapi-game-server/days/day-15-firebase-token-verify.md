@@ -128,6 +128,16 @@ The one practical fact for today: `check_revoked=True` is opt-in and slow; map e
 
 *Reference: <https://firebase.google.com/docs/auth/admin/manage-sessions>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run Firebase ID-token verification in real FastAPI services — not a second teaching pass on the theory above.
+
+- **One `current_firebase_user` dependency; every protected endpoint depends on it, never re-implements verification.** When the verification logic changes (you turn on `check_revoked`, you add custom claims), you want one place to edit. Inlining `verify_id_token` in each handler is how rotation becomes a multi-file PR.
+- **Token problems → 401, permission problems → 403, every time.** Mixing them confuses clients (their retry/refresh logic branches on 401) and obscures audit logs. A junior who returns 403 for "no token" has accidentally told the client "stop retrying, you're not allowed", and the user gets stuck.
+- **`check_revoked=True` is opt-in and expensive — use it only for sensitive operations.** It costs a Firestore read per request. Default to "off" for game-data endpoints; flip it on for password change, account deletion, anything that should refuse a stolen-but-recently-revoked token.
+- **Catch the base `InvalidIdTokenError`, not just the specific subclasses.** New SDK versions add new subclasses; catching the parent future-proofs the handler. Let `CertificateFetchError` propagate to 503 — it's an upstream problem, not a client problem.
+- **Test the unhappy paths explicitly: missing header, malformed header, expired token, wrong-project token.** "Valid token works" is the easy assertion. The bugs live in the 401 branches — that's where production tickets come from. Fixture a known-bad token for each case.
+
 ## Exercises
 
 ### 1. Reproduce — Firebase user dependency

@@ -2,11 +2,13 @@ import asyncio
 from logging.config import fileConfig
 import os
 
+
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from app.db.base import Base
-
+from app.models.user import User  # noqa: F401
+from app.models.score_entry import ScoreEntry  # noqa: F401
 from alembic import context
 
 # this is the Alembic Config object, which provides

@@ -129,6 +129,16 @@ The one practical fact for today: `PUT` ends in the same state regardless of how
 
 *Reference: <https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run save-blob storage in real game backends — not a second teaching pass on the theory above.
+
+- **`JSONB`, not `JSON`, not `TEXT` — even when you think you'll never query inside the blob.** The day someone asks "how many saves are at level > 50?" comes faster than expected. `JSONB` keeps that option open at near-zero cost; `TEXT` makes it a migration.
+- **`PUT` upserts via `INSERT ... ON CONFLICT DO UPDATE` in one round-trip, never `SELECT`-then-branch.** The check-then-insert pattern has the same race as user provisioning; the upsert statement is atomic and idempotent by construction. Bonus: `RETURNING version` gives you the new version in the same query.
+- **Cap body size in middleware, not just in Pydantic — and do it before parsing.** A `dict[str, Any]` field accepts anything Pydantic can parse; without a `Content-Length` check, a 50 MB payload is already in memory before validation runs. The middleware rejection at 64 KB is the upstream guard.
+- **Bump `version` in the same SQL statement, not in Python.** `version = user_saves.version + 1` inside `ON CONFLICT DO UPDATE` is atomic; reading the version, adding one, writing back is not. The single-statement form is what makes Day 18's OCC actually correct.
+- **Per-user, single-slot is fine for v1 — multi-slot is a deliberate later choice.** "One save per user" closes a lot of UX questions (which one wins, cross-device merging) by ignoring them. When you add slots later, do it explicitly with a `slot_id` column, not by drifting from one row per user into many.
+
 ## Exercises
 
 ### 1. Reproduce — Save model + endpoints

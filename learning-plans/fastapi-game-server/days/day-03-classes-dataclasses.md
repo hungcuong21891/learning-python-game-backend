@@ -122,6 +122,16 @@ The one practical fact for today: define a `Protocol` to type a contract; any cl
 
 *Reference: <https://docs.python.org/3/library/typing.html#typing.Protocol>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually model data and contracts in real backend services — not a second teaching pass on the theory above.
+
+- **Default to `@dataclass` for any class that primarily carries fields; use `frozen=True` whenever you don't have a reason to mutate.** Frozen instances are hashable, thread-safer, and refuse silent state corruption — that's worth the one extra keyword. Reach for plain classes only when behaviour dominates over data.
+- **Mutable default fields go through `field(default_factory=list)`, not `= []`.** The same "evaluate-once" trap from regular function defaults applies inside dataclasses, and dataclass *also* errors if you try `= []` — `default_factory` is both the workaround and the convention. Memorize the import.
+- **Use `Protocol` for testing seams, not for "interface" everywhere.** Defining a `Protocol` for every collaborator just to recreate Java is overkill in Python — the duck typing usually does the job. Reach for `Protocol` when you have *more than one* concrete implementation OR when you want a fake in tests with type-checker support.
+- **Avoid double-underscore (`__`) name mangling unless you're writing a library base class.** Name mangling solves one rare problem (subclass attribute collision) and creates a different one (every reader needs to know the rule). Single leading underscore communicates "internal" just fine and stays grep-friendly.
+- **Type hints on every dataclass field — never bare `value = 0`.** A dataclass without annotations on a field silently treats that field as a class variable, not an instance field. The bug is invisible until two instances share state — discipline yourself to annotate every line.
+
 ## Exercises
 
 ### 1. Reproduce — Player and Score dataclasses

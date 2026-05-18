@@ -122,6 +122,16 @@ The one practical fact for today: open `/docs` in the browser to test endpoints 
 
 *Reference: <https://fastapi.tiangolo.com/tutorial/metadata/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run FastAPI app bootstrapping in real backend services — not a second teaching pass on the theory above.
+
+- **Every handler is `async def` by default, even if today's body is "return a dict".** Mixing sync and async handlers in one app works, but the first time you add a DB call to a "trivial" sync handler you'll forget to flip it and block the loop. Stay async-only and the trap never opens.
+- **Pick the right method/status pair every time — `POST` returns 201, `DELETE` returns 204, `GET` never has a body.** REST is a style, not religion, but the conventions are how every client SDK, every cache, and every reviewer reads your API. Bending them needs a written reason.
+- **`/docs` is your contract, not a debugging toy — read it after every change.** If the schema in `/docs` doesn't match what you intended, the type hint is wrong (and the client SDK that's generated from it will be wrong too). Treat the OpenAPI render as the source of truth the moment it diverges from your mental model.
+- **Run `uvicorn ... --reload` in dev only; production gets a process manager and a fixed worker count.** Auto-reload watches the filesystem, double-loads modules, and lies about real start times. Production is `uvicorn` (or `gunicorn -k uvicorn.workers.UvicornWorker`) with no `--reload`, behind a real reverse proxy.
+- **Use the `app/main.py` + `app = FastAPI()` convention; don't hide the app object behind a factory unless tests need it.** Most factory patterns from Flask habits don't translate — FastAPI's `lifespan` already handles startup ordering. Save the factory for the day you genuinely need multiple `app` instances per process.
+
 ## Exercises
 
 ### 1. Reproduce — Hello FastAPI

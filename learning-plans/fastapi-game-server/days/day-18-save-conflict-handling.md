@@ -114,6 +114,16 @@ The one practical fact for today: replacing `dict[str, Any]` with a typed `BaseM
 
 *Reference: <https://docs.pydantic.dev/latest/concepts/validators/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run optimistic-concurrency saves in real game backends — not a second teaching pass on the theory above.
+
+- **OCC, not row locks — HTTP has no place for a held lock.** A row lock spans a single DB transaction; HTTP requests don't. Any "lock the row while the client thinks" design ends in distributed-lock hell. Stamp a version, check it on write, return 409 on mismatch; that's the whole pattern.
+- **`If-Match` optional on PUT — absent means blind write, present means checked write.** Force every client to send it and you break the curl/Swagger debug workflow on day one. Let the boring single-device path stay simple; let the multi-device path opt into safety.
+- **Mismatched version → 409 with the current version in the body, never 412.** Strict-RFC says 412; the rest of the industry returns 409 for "your write was based on a stale view of the resource". Pick 409 and document the rule; clients write retry logic against `if status == 409: refetch_and_merge()`.
+- **Never silently increment the version on a failed precondition.** A 409 must leave the DB unchanged. The natural shape is `UPDATE ... WHERE version = :expected RETURNING version` and a 409 when `rowcount == 0`; do *not* run a follow-up unconditional update "to be safe".
+- **Swap `dict[str, Any]` for a typed Pydantic model the moment shape stabilises.** OCC is correct without it, but the typed model gives you free 422s on garbage payloads. Switching later is one line in the handler signature; everything downstream (column, ETag, If-Match) stays identical.
+
 ## Exercises
 
 ### 1. Reproduce — Add ETag/If-Match to save

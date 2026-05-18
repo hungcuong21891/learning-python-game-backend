@@ -70,6 +70,20 @@ Each flag dispatches to a dedicated flow file. Read the matching file end-to-end
 
 Shared by Plan Flow (Day 1 after init) and Continue Flow (Step C3). Full step list in `references/flows/daily-lesson-delivery.md` — covers recap, umbrella theory walk + Socratic checks + mid-theory resume via `Notes`, project-state-based exercise grading with no learner verbalization, measurable-goal verification, per-tick tracker + log saves, and the finish-the-day gate.
 
+## Knowledge Freshness (REQUIRED)
+
+When designing a plan OR delivering theory that touches a specific library, framework, SDK, API, CLI tool, or cloud service (React, Next.js, FastAPI, SQLAlchemy, Redis, Docker, AWS SDK, Tailwind, etc.), consult the latest documentation BEFORE writing the day file or walking a concept inline. Default tool: **context7** (via `mcp__plugin_context7_context7__resolve-library-id` then `mcp__plugin_context7_context7__query-docs`). Fallback: `WebSearch` / `WebFetch` to the official docs site for that version.
+
+Rules:
+- Resolve the library ID first, then query for the SPECIFIC topic the day covers — not the whole library.
+- If the resolved docs contradict your trained-in knowledge (API renames, deprecated methods, new defaults, version migrations), TEACH THE LATEST and silently drop the stale version. Do NOT teach two competing versions.
+- Snippets shown in Background Theory MUST match current syntax — copy the shape from docs, not from memory.
+- Cite the source URL / library ID under the section's *Reference: …* line so the learner can verify.
+- Skip this step for language-fundamentals days (variables, loops, OOP basics, HTTP concepts) — those don't drift. Use it for any framework/SDK/cloud topic.
+- If context7 has no entry for the library, fall back to `WebFetch` against the official docs. Never invent API shapes when a real source exists.
+
+Doc lookups during plan design happen in Step 4 of Plan Flow (one pass per day before writing the day file). During teaching, refresh on entry into Theory step 2a if the day's topic is version-sensitive AND the day file was authored more than 30 days ago.
+
 ## Honor the Teacher Persona
 
 ALWAYS:

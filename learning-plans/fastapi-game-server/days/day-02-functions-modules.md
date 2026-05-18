@@ -111,6 +111,16 @@ The one practical fact for today: top-level code runs on import; wrap your scrip
 
 *Reference: <https://docs.python.org/3/library/__main__.html>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually structure Python packages and entry points in real backend services — not a second teaching pass on the theory above.
+
+- **Absolute imports by default; relatives only inside one tightly-coupled package.** `from gameutil.scores import clamp_score` survives refactors and grep cleanly. Relative imports look elegant until you move a file and three siblings break — keep them for the rare case where the package is genuinely a unit.
+- **Run anything inside a package with `python -m`, never `python path/to/file.py`.** Direct-path execution sets `__name__` to `__main__` *without* a package context, so relative imports blow up and `sys.path` ends up wrong. `python -m gameutil.cli` is the only correct invocation.
+- **Mutable defaults are a footgun — use `None` and assign inside.** `def f(x, items=[])` shares one list across every call. The pattern `def f(x, items=None): items = items or []` is the standard fix; treat any default-arg list/dict/set in a code review as a bug until proven otherwise.
+- **Every script-shaped file gets `if __name__ == "__main__":`.** Top-level code runs on import, and pytest discovery imports things. Without the guard, importing your CLI module from a test runs the CLI as a side effect — the failure mode is "tests print garbage and read argv".
+- **Reach for `*args`/`**kwargs` sparingly; named parameters read better.** A function with explicit parameters is self-documenting; one that swallows `**kwargs` and forwards is a black box. The legitimate use is *wrapping* another function (decorators, middleware) where you genuinely don't want to know.
+
 ## Exercises
 
 ### 1. Reproduce — Package layout

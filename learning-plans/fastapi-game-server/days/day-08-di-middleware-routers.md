@@ -159,6 +159,16 @@ The one practical fact for today: open expensive resources in `lifespan`, dispos
 
 *Reference: <https://fastapi.tiangolo.com/advanced/events/>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually structure FastAPI apps in real backend services — not a second teaching pass on the theory above.
+
+- **`main.py` is a wiring file — `FastAPI()`, `include_router(...)`, `lifespan`, and nothing else.** When a third route's worth of business logic creeps into `main.py`, refactor it out the same day. Big `main.py` files are the leading indicator of "this codebase is becoming hard to navigate".
+- **One router per feature folder, one feature per router.** `routers/scores.py` owns `/scores`; `routers/users.py` owns `/users`. Cross-cutting concerns (auth, request ID) move into shared dependencies, not into the router's own decorator stack.
+- **Open expensive resources (DB engine, Redis client, HTTP client) in `lifespan`, never inside endpoints or module top-level.** Module-level construction runs at import time — before logging or config is wired — and leaks connections across worker restarts. `lifespan` gives you a deterministic open/close pair the framework actually awaits.
+- **`Depends` is the only DI you need — don't build a container.** People come from Spring/.NET and want to register interfaces; resist. A `def get_session() -> AsyncSession` function with a `yield` is the entire pattern. Overriding it in tests via `app.dependency_overrides` is the test seam, no extra plumbing required.
+- **One concern per middleware, and use `time.perf_counter()` for any duration.** Don't bolt auth + logging + CORS into one custom middleware — chain three. `time.time()` is wall-clock and can jump; `perf_counter` is monotonic. Mixing them is the source of "negative latency" log entries that confuse everyone.
+
 ## Exercises
 
 ### 1. Reproduce — Routers

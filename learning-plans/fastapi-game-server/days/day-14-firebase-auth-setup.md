@@ -105,6 +105,16 @@ The one practical fact for today: every protected endpoint on your backend follo
 
 *Reference: <https://firebase.google.com/docs/auth/admin/verify-id-tokens>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run Firebase Auth setup for real game backends — not a second teaching pass on the theory above.
+
+- **Service-account JSON is treated as a god-mode secret — `.gitignore` it before you even download it.** That single file can mint tokens for any user, delete the project, and read every account. One leaked commit later you're rotating the entire project. Path-via-env-var, file out of the repo tree, full stop.
+- **`firebase_admin.initialize_app(cred)` is called exactly once per process — wrap it in a singleton guard or do it in `lifespan`.** Double-init raises and crashes the worker; tests in particular will repeatedly import your module and hit it. The check is one line: `if not firebase_admin._apps: initialize_app(...)`.
+- **Don't try to support a custom user/password flow alongside Firebase — pick one.** The moment you write your own `/register` endpoint that bcrypts a password, you've lost Firebase's reset/MFA/breach-detection machinery and gained a parallel user system. Either Firebase owns auth or it doesn't.
+- **Provider config (Google `client_secret`, Facebook `app_secret`) lives in Firebase's console, never in your server's env or repo.** Firebase brokers the OAuth dance specifically so your server doesn't touch those secrets. If you find yourself pasting an OAuth `client_secret` into `.env`, you're rebuilding what Firebase already gave you.
+- **`audience` and `issuer` checks are what stop cross-project replay — never disable them.** The Admin SDK does both automatically; the danger is when someone reaches for a generic JWT library "just to inspect a token" and forgets the checks. Use the SDK, not raw PyJWT, for production verification.
+
 ## Exercises
 
 ### 1. Recognize — Auth flow diagram

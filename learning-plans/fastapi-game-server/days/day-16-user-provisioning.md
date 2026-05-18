@@ -102,6 +102,16 @@ The one practical fact for today: `await session.scalar(select(User).where(...))
 
 *Reference: <https://docs.sqlalchemy.org/en/20/orm/queryguide/select.html>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run JIT user provisioning in real FastAPI services — not a second teaching pass on the theory above.
+
+- **JIT, not `/register` — let the first protected request mint the row.** Firebase already owns sign-up; a separate `/register` step is busywork that doubles failure modes (signup-without-signin, signin-without-signup). The auth dependency is the only place that ever needs to know.
+- **`UNIQUE` on `firebase_uid` is the contract; the `IntegrityError` retry is just the polite handler.** Without the constraint, no amount of `select`-then-`insert` is safe against concurrent first sign-ins. The DB is the only thing that survives the race.
+- **One retry on `IntegrityError`, then bubble up — never loop forever.** If the second `SELECT` after a conflict also fails, something is wrong (constraint missing, replica lag, ORM state corruption). Silent retry loops turn into "the worker pegs CPU at 100%" outage reports; one retry + raise gives you an actionable 500.
+- **Internal `id` is your foreign-key anchor; `firebase_uid` is just a unique secondary lookup.** Every game-data table FKs to `users.id`, never to `firebase_uid`. Strings change (Firebase project migration, vendor swap); the internal integer doesn't.
+- **`session.scalar(select(...))` for unique-key lookups — drop the `.execute(...).scalar_one_or_none()` chain.** It's the same query, shorter to write and read. Reserve `execute` for cases where you actually need the `Result` object (multi-column reads, scalars from arbitrary expressions).
+
 ## Exercises
 
 ### 1. Reproduce — get_or_create_user

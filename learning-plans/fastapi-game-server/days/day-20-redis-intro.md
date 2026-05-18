@@ -98,6 +98,16 @@ The one practical fact for today: one client per app, created in lifespan, close
 
 *Reference: <https://redis.readthedocs.io/en/latest/examples/asyncio_examples.html>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run Redis in real FastAPI game backends — not a second teaching pass on the theory above.
+
+- **One client per app, created in `lifespan`, never `redis.from_url(...)` per request.** The pooled client reuses TCP connections; per-request construction throws that away and serialises traffic on connection setup. Same pattern as the SQLAlchemy engine.
+- **Every cache entry gets a TTL on write — `SET key value EX <seconds>`, not `SET` then `EXPIRE`.** The two-call form leaks keys forever when the worker crashes between calls. TTL-less keys are how Redis OOM'd at 3 a.m. becomes a recurring incident.
+- **Pick the data type by access pattern — leaderboards in sorted sets, sessions in hashes, counters in strings.** Trying to "leaderboard with a list" is the kind of mistake that survives two refactors. The right structure has the right complexity built in (`ZADD` is O(log N), `ZINCRBY` is atomic, `ZRANGE` is paged).
+- **Treat Redis as a fast, lossy cache by default — never the primary store for anything you can't reconstruct.** Default Redis persistence is best-effort; an OS crash can lose the last few seconds. Postgres is the source of truth; Redis is the speed layer.
+- **Use `decode_responses=True` for app code, leave it off for binary or perf-critical paths.** The convenience of getting `str` instead of `bytes` is worth it 99% of the time. The 1% where you're shipping protobuf-in-Redis, you'll know.
+
 ## Exercises
 
 ### 1. Reproduce — Run Redis + connect

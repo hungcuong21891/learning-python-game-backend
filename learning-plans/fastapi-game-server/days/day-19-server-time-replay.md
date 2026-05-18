@@ -101,6 +101,16 @@ The one practical fact for today: we are signing "for ourselves", so plain HMAC 
 
 *Reference: <https://datatracker.ietf.org/doc/html/rfc7519>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run server-signed time tokens and replay protection in real game backends — not a second teaching pass on the theory above.
+
+- **Never trust a timestamp the client sent — always echo back something the server signed.** Cooldowns, replay protection, daily rewards: any feature whose correctness depends on time must take its time from the server. The instant you `if request.client_time > last_seen: ...`, the cheaters win.
+- **`hmac.compare_digest` always; plain `==` never.** Equality short-circuits on the first mismatched byte, leaking timing info that lets attackers recover a tag byte-by-byte over millions of requests. `compare_digest` runs in constant time. The cost is zero; the bug it prevents is "explain to security why our HMAC was effectively a checksum".
+- **30-second skew window is the default starting point — 15 s minimum, 60 s ceiling.** Below 15 s and mobile networks false-reject legitimate users; above 60 s and a stolen token has more value than it should. Tune from telemetry, not from intuition.
+- **Plain `ts.hmac` for first-party tokens; reach for JWT only when crossing service boundaries.** Full JWT carries a tail of historical CVEs (alg=none, kid confusion, exp parse bugs). When the signer and verifier are the same process, the minimal form is safer and shorter.
+- **Server secret lives in env, never in the repo, and rotates with a versioned key id.** A leaked HMAC secret means every token ever issued is now forgeable until you rotate — and rotation without a `kid` prefix means a flag day. Plan the rotation path on day one so it doesn't become an incident later.
+
 ## Exercises
 
 ### 1. Reproduce — Signed time token

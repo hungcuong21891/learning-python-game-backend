@@ -44,6 +44,16 @@ The one practical fact for today: build the feature in the same shape as `users`
 
 *Reference: previous day files — [Day 06](./day-06-fastapi-first-app.md) through [Day 11](./day-11-user-crud-repository.md).*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually treat review/integration days in real backend work — not a second teaching pass on the theory above.
+
+- **Build from memory first; consult prior code only to *verify*, never to copy-paste.** Recall is the bit that consolidates; pasting is the bit that doesn't. If you can't reproduce the `users` shape for `posts` without peeking, that is the signal to re-read the day, not to forge ahead.
+- **Mirror the existing folder/naming shape exactly — `schemas/post.py`, `repos/posts.py`, `routers/posts.py`.** A reviewer scanning the diff in six months should see one feature pattern, not three personal styles. Consistency is the cheapest, most underrated dependency the codebase has.
+- **Decide and document the "non-existent author" behaviour before writing the handler.** 422 (validation says no such user) vs 404 (resource lookup says no such user) vs 409 (conflict on FK) are all defensible. Pick one in the PR description; don't let the answer be "whatever happens to bubble up".
+- **Re-run migrations from scratch as the final test — drop volume, recreate, `alembic upgrade head`, walk the happy path.** Local DBs drift; an apparently-working feature can still depend on a hand-applied column. The "clean room" replay is the only reliable proof your migrations describe the truth.
+- **A review day's deliverable is not just code — it's the 60-second narration of request → router → repo → DB without notes.** If you can give that talk smoothly, you've integrated Phase 2. If not, that's the gap to close before moving on.
+
 ## Exercises
 
 ### 1. Reframe — Posts feature

@@ -98,6 +98,16 @@ The one practical fact for today: the DSN goes in `DATABASE_URL`. The string has
 
 *Reference: <https://docs.sqlalchemy.org/en/20/dialects/postgresql.html#module-sqlalchemy.dialects.postgresql.asyncpg>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run PostgreSQL-in-Docker for local dev in real backend services — not a second teaching pass on the theory above.
+
+- **Always attach a named volume to the PG container; never rely on the container's ephemeral filesystem.** `-v gamepg-data:/var/lib/postgresql/data` is the difference between "I `docker rm`'d and lost three days of seed data" and "I `docker rm`'d and re-ran in 30 seconds". The volume is free; the data isn't.
+- **Pin the PG major version (`postgres:16`), never `postgres:latest`.** A surprise jump from 15 → 16 in `latest` will swallow your data dir because the format changed. Pin it everywhere it appears — Dockerfile, compose, CI — and bump deliberately.
+- **`DATABASE_URL` lives in an env var from day one, even when the value never changes locally.** The moment you point at staging or prod, every line that did `"postgres://localhost..."` becomes a search-and-replace. Make it configurable on day one and the migration is a one-liner.
+- **`postgresql+asyncpg://` for the app, plain `postgresql://` for Alembic — and yes, that asymmetry is correct.** Alembic's `env.py` is fine with sync `psycopg`, and using the sync driver for migrations avoids the `asyncio` loop dance entirely. Don't waste a day forcing async Alembic until you genuinely need it.
+- **Don't put real secrets in `POSTGRES_PASSWORD` during dev; do put a non-trivial password.** `devpw` is fine on `localhost`; `postgres` or `password` shows up in scanned-image breach corpora and gets you flagged the first time CI uploads a layer. Treat even local secrets as if a junior teammate might copy-paste them into prod.
+
 ## Exercises
 
 ### 1. Reproduce — Run PG and migrate

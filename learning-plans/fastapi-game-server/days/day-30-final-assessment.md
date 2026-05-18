@@ -21,6 +21,16 @@ The one practical fact for today: the demo script is the artifact, the self-asse
 
 *Reference: [plan.md Outcome section](../plan.md)*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run final-integration and self-assessment days in real learning arcs — not a second teaching pass on the theory above.
+
+- **The demo runs against the *live* HTTPS endpoint, not localhost. If you wouldn't show it to a stakeholder, it doesn't count.** A localhost demo proves you can run your own code; a production demo proves you shipped. The only thing the demo script knows about the environment is the URL — everything else is the same code path real clients would hit.
+- **Self-assessment is honest or it's worthless. "Partial" and "not met" are acceptable verdicts; "fine" is not.** The point of writing it down is to surface what's still hand-wavy in your head. Each criterion gets met / partial / not met *plus* the concrete artifact that backs the verdict (file path, log line, response screenshot). "Trust me" is not an artifact.
+- **Teach-back is the test of true understanding — pick the concept that scared you most.** If you choose the easy one, you're optimising for the score, not the learning. Async/await, OCC, sorted-set tiebreakers, JWT verification — pick the one where you'd hesitate in an interview, and write the explanation you wish someone had given you on Day 1.
+- **"What I'd build next" names *three* specific follow-ups with rough effort estimates — never one vague "more polish".** Friends list, push notifications, observability stack, admin dashboard, soft-delete + data-export for GDPR — pick three you actually believe in and could scope. The plan is closed; the *project* is not.
+- **The followups list and the "I cannot explain this layer in my own words" findings *are* the deliverable, not a footnote.** They're what tells you whether the next 30 days double down on the same backend or pivot to client/networking/ML/whatever. A graduation without a punch list of "things I now know I don't know" is just nostalgia.
+
 ## Exercises
 
 ### 1. Reproduce — End-to-end demo script

@@ -145,6 +145,16 @@ The one practical fact for today: a `function`-scoped fixture that creates and d
 
 *Reference: <https://docs.pytest.org/en/stable/how-to/fixtures.html#fixture-scopes>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run async API tests in real FastAPI services — not a second teaching pass on the theory above.
+
+- **`ASGITransport` over a real `uvicorn` for unit + integration tests; reserve real-server testing for E2E only.** In-process is faster, has no port races, and shares the exact same code path. The only reason to bring up a real server is when you're testing the proxy/HTTPS/uvicorn behaviour itself.
+- **`asyncio_mode = auto` in `pyproject.toml` — never sprinkle `@pytest.mark.asyncio` decorators by hand.** "Auto" is correct in every project I've shipped; "strict" just becomes a tax that someone forgets to pay and a test silently no-ops. Set it once at the config level.
+- **Override dependencies in fixtures with explicit teardown — `app.dependency_overrides[real] = fake` then `app.dependency_overrides.clear()`.** Forgetting the clear leaks fake state into the next test, which then fails for "no reason". The fixture's `yield` + cleanup pattern is the disciplined version.
+- **Fresh schema per test for SQLite, transaction-rollback per test for Postgres — never share rows.** "I'll just truncate" is how order-dependent tests are born. The cost of true isolation (a few ms per test) buys you the ability to run any subset in any order.
+- **Tests assert on response status AND on DB state, not one or the other.** A 201 that didn't actually insert a row is a passing-but-broken test. A row that exists but came back as a 500 is the same. Both checks together are the contract.
+
 ## Exercises
 
 ### 1. Reproduce — First API test

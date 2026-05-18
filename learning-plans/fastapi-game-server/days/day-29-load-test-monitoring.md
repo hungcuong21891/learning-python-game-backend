@@ -106,6 +106,16 @@ The one practical fact for today: p95 < 200 ms on read endpoints is the bar; if 
 
 *Reference: <https://docs.locust.io/en/stable/configuration.html#statistics>*
 
+## Best Practices
+
+> Senior staff voice. Compressed judgment on how we usually run load tests and bottleneck-hunt in real game backends — not a second teaching pass on the theory above.
+
+- **Smoke test for 30 s before every full load run — no exceptions.** A typo in the URL, an expired token, a `Content-Type` mismatch produces 100% errors in the first 10 s anyway; you may as well find that in 30 s of 1-user smoke, not 5 min of 1000-user load. The smoke also catches the load-gen machine running out of file descriptors before you blame the app.
+- **p95 is the SLO. The average is a distractor; do not optimise it.** A user does not feel "the average". They feel the slow request that arrived between two fast ones. Stare at the p95 / p99 columns in the Locust UI; if the average looks great but p99 is 4 s, that 1% is your retention problem.
+- **Four terminals open during a load test: `htop`, `docker stats`, `psql` for `pg_stat_activity`, `redis-cli INFO stats`.** One angle is never enough — `htop` says "CPU's fine", `docker stats` says "api container hot", `pg_stat_activity` says "pool maxed, requests queueing". The bottleneck is whichever one turns red first; finding it without all four is guesswork.
+- **`idle in transaction` in `pg_stat_activity` is *always* a bug.** It means a connection is checked out, in a transaction, and doing nothing — almost always an `await session.commit()` that was forgotten, or a long-running Python computation inside a transaction. Even one or two of these will starve the pool under load.
+- **Load test findings live as `notes/day-29.md` with concrete numbers and a named bottleneck — not "looks good".** "p95 was 173 ms at 1000 CCU; DB pool peaked at 22/30; bottleneck candidate: `/scores` GET hits the leaderboard query without caching" is a finding. "Performance was fine" is a vibes report. Write the former; commit it.
+
 ## Exercises
 
 ### 1. Reproduce — Locust scenario
